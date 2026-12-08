@@ -3,10 +3,16 @@
 
 create table if not exists public.members (
   email     text primary key,
-  role      text not null default 'member' check (role in ('owner','member')),
+  role      text not null default 'staff' check (role in ('owner','manager','staff')),
   added_at  timestamptz not null default now(),
   added_by  text
 );
+
+-- Upgrading from an earlier version of this file? These lines are safe to run again.
+alter table public.members drop constraint if exists members_role_check;
+update public.members set role = 'staff' where role = 'member';
+alter table public.members add constraint members_role_check check (role in ('owner','manager','staff'));
+alter table public.members alter column role set default 'staff';
 
 create table if not exists public.docs (
   coll        text not null,
@@ -22,7 +28,7 @@ on conflict (email) do nothing;
 
 -- ---------- helpers ----------
 create or replace function public.my_email() returns text
-language sql stable set search_path = '' as $$ select lower(coalesce(auth.jwt() ->> 'email','')) $$;
+language sql stable as $$ select lower(coalesce(auth.jwt() ->> 'email','')) $$;
 
 create or replace function public.is_member() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -53,14 +59,27 @@ do $$ begin
 end $$;
 
 -- ---------- owner actions ----------
-create or replace function public.invite_member(p_email text) returns void
+drop function if exists public.invite_member(text);
+create or replace function public.invite_member(p_email text, p_role text default 'staff') returns void
 language plpgsql security definer set search_path = public as $$
 declare e text := lower(trim(p_email));
 begin
   if not public.is_owner() then raise exception 'OWNER_ONLY'; end if;
   if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'BAD_EMAIL'; end if;
-  insert into public.members(email, role, added_by) values (e, 'member', public.my_email())
-  on conflict (email) do nothing;
+  if p_role not in ('owner','manager','staff') then raise exception 'BAD_ROLE'; end if;
+  insert into public.members(email, role, added_by) values (e, p_role, public.my_email())
+  on conflict (email) do update set role = excluded.role;
+end $$;
+
+-- Change what someone can do (owner, manager or staff). You cannot change your own role.
+create or replace function public.set_member_role(p_email text, p_role text) returns void
+language plpgsql security definer set search_path = public as $$
+declare e text := lower(trim(p_email));
+begin
+  if not public.is_owner() then raise exception 'OWNER_ONLY'; end if;
+  if p_role not in ('owner','manager','staff') then raise exception 'BAD_ROLE'; end if;
+  if e = public.my_email() then raise exception 'CANNOT_CHANGE_SELF'; end if;
+  update public.members set role = p_role where email = e;
 end $$;
 
 -- Removes access for good: deletes the member and the login, so the email must be invited again.
@@ -69,7 +88,7 @@ language plpgsql security definer set search_path = public as $$
 declare e text := lower(trim(p_email));
 begin
   if not public.is_owner() then raise exception 'OWNER_ONLY'; end if;
-  if exists (select 1 from public.members where email = e and role = 'owner') then raise exception 'CANNOT_REMOVE_OWNER'; end if;
+  if e = public.my_email() then raise exception 'CANNOT_REMOVE_SELF'; end if;
   delete from public.members where email = e;
   if to_regclass('auth.users') is not null then
     execute 'delete from auth.users where lower(email) = $1' using e;
@@ -94,9 +113,10 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.members where email = lower(trim(p_email)))
 $$;
 
-revoke all on function public.invite_member(text), public.remove_member(text), public.list_members() from public, anon;
-grant execute on function public.invite_member(text), public.remove_member(text), public.list_members() to authenticated;
+revoke all on function public.invite_member(text,text), public.set_member_role(text,text), public.remove_member(text), public.list_members() from public, anon;
+grant execute on function public.invite_member(text,text), public.set_member_role(text,text), public.remove_member(text), public.list_members() to authenticated;
 grant execute on function public.is_invited(text) to anon, authenticated;
+grant execute on function public.is_member(), public.is_owner(), public.my_email() to anon, authenticated;
 
 -- ---------- row level security ----------
 alter table public.members enable row level security;
@@ -107,14 +127,14 @@ create policy members_self on public.members for select to authenticated
   using (email = public.my_email() or public.is_owner());
 
 drop policy if exists docs_read on public.docs;
-create policy docs_read on public.docs for select to authenticated using (public.is_member());
+create policy docs_read on public.docs for select to authenticated using (public.is_member() and (coll <> 'expenses' or public.is_owner()));
 
--- Everyone invited can add and change entries. Settings, roles and goals are owner only.
+-- Everyone invited can add and change entries. Expenses, settings, roles and goals are owner only.
 -- Each person writes only their own profile (team/<their id>); the owner can change any.
 create or replace function public.can_write(p_coll text, p_id text) returns boolean
 language sql stable security definer set search_path = public as $$
   select public.is_member() and (
-    p_coll in ('products','purchases','expenses','customers','sales','returns','barcodes','activity')
+    p_coll in ('products','purchases','customers','sales','returns','barcodes','activity','collabs','weborders')
     or (p_coll = 'config' and p_id = 'backup')
     or (p_coll = 'team' and p_id = auth.uid()::text)
     or public.is_owner()
@@ -130,12 +150,6 @@ create policy docs_del on public.docs for delete to authenticated using (public.
 
 grant select, insert, update, delete on public.docs to authenticated;
 grant select on public.members to authenticated;
-
--- ---------- lock down helper functions ----------
--- Only is_invited is open to people who are not signed in (the Create account screen needs it).
-revoke execute on function public.only_invited() from public, anon, authenticated;
-revoke execute on function public.can_write(text, text), public.is_member(), public.is_owner(), public.my_email() from public, anon;
-grant execute on function public.can_write(text, text), public.is_member(), public.is_owner(), public.my_email() to authenticated;
 
 -- live updates between phones
 do $$ begin
