@@ -399,6 +399,7 @@ details.rets[open] summary{padding-bottom:12px;border-bottom:1px solid var(--lin
 html.pub,html.pub body{background:#ececee;margin:0}
 @media (prefers-color-scheme:dark){html.pub,html.pub body{background:#121214}}
 html.pub body>*:not(#pubform):not(script){display:none!important}
+#pubform .pfreq{color:var(--err);font-weight:800}
 #pubform .pfbrand{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:24px}
 #pubform .wrap{max-width:520px;margin:0 auto;padding:20px 16px 48px}
 #pubform header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
@@ -458,21 +459,21 @@ html.pub body>*:not(#pubform):not(script){display:none!important}
 
 <div id="pf-formView">
 <h1>Your order details.<em>Fill in and send.</em></h1>
-<p class="lead">All fields are needed, except the alternate number, so we can pack and ship your order correctly.</p>
+<p class="lead">Fields marked <span class="pfreq">*</span> are required, so we can pack and ship your order correctly.</p>
 <form class="card" id="pf-form" novalidate>
-<div class="f"><label for="pf-name">Customer name</label><input id="pf-name" autocomplete="name" placeholder="Full name"><div class="msg">Enter your name.</div></div>
-<div class="f"><label for="pf-phone">Phone number</label><input id="pf-phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number"><div class="msg">Phone number must be exactly 10 digits.</div></div>
+<div class="f"><label for="pf-name">Customer name <span class="pfreq" aria-hidden="true">*</span></label><input aria-required="true" id="pf-name" autocomplete="name" placeholder="Full name"><div class="msg">Enter your name.</div></div>
+<div class="f"><label for="pf-phone">Phone number <span class="pfreq" aria-hidden="true">*</span></label><input aria-required="true" id="pf-phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number"><div class="msg">Phone number must be exactly 10 digits.</div></div>
 <div class="f"><label for="pf-alt">Alternate mobile number <span style="font-weight:400;color:var(--mute)">(optional)</span></label><input id="pf-alt" type="tel" inputmode="numeric" maxlength="10" placeholder="Another 10-digit number"><div class="msg">Alternate number must be exactly 10 digits, or leave it empty.</div></div>
-<div class="f"><label for="pf-pin">Pincode</label><input id="pf-pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="6 digits"><div class="msg">Pincode must be exactly 6 digits.</div></div>
-<div class="f"><label for="pf-addr">Address (for labels)</label><textarea id="pf-addr" autocomplete="street-address" placeholder="House no, street, area, city, state"></textarea><div class="msg">Enter your full address.</div></div>
-<div class="f"><label for="pf-prod">Product (item number or name)</label><input id="pf-prod" placeholder="e.g. J-102 or Peacock jhumka"><div class="msg">Enter the item number or name.</div></div>
+<div class="f"><label for="pf-pin">Pincode <span class="pfreq" aria-hidden="true">*</span></label><input aria-required="true" id="pf-pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="6 digits"><div class="msg">Pincode must be exactly 6 digits.</div></div>
+<div class="f"><label for="pf-addr">Address (for labels) <span class="pfreq" aria-hidden="true">*</span></label><textarea aria-required="true" id="pf-addr" autocomplete="street-address" placeholder="House no, street, area, city, state"></textarea><div class="msg">Enter your full address.</div></div>
+<div class="f"><label for="pf-prod">Product (item number or name) <span class="pfreq" aria-hidden="true">*</span></label><input aria-required="true" id="pf-prod" placeholder="e.g. J-102 or Peacock jhumka"><div class="msg">Enter the item number or name.</div></div>
 <div class="row">
-<div class="f"><label for="pf-qty">Quantity</label><select id="pf-qty"><option value="">Select</option></select><div class="msg">Select quantity.</div></div>
-<div class="f"><label for="pf-price">Price each</label><div class="rupee"><b>₹</b><input id="pf-price" type="number" inputmode="decimal" min="1" step="any" placeholder="0"></div><div class="msg">Enter the price.</div></div>
+<div class="f"><label for="pf-qty">Quantity <span class="pfreq" aria-hidden="true">*</span></label><select aria-required="true" id="pf-qty"><option value="">Select</option></select><div class="msg">Select quantity.</div></div>
+<div class="f"><label for="pf-price">Price each <span class="pfreq" aria-hidden="true">*</span></label><div class="rupee"><b>₹</b><input aria-required="true" id="pf-price" type="number" inputmode="decimal" min="1" step="any" placeholder="0"></div><div class="msg">Enter the price.</div></div>
 </div>
-<div class="f"><label for="pf-pay">Payment method</label><select id="pf-pay"><option value="">Select</option><option value="Prepaid">Prepaid (+₹40)</option><option value="COD">COD (+₹60)</option></select><div class="msg">Select a payment method.</div></div>
+<div class="f"><label for="pf-pay">Payment method <span class="pfreq" aria-hidden="true">*</span></label><select aria-required="true" id="pf-pay"><option value="">Select</option><option value="Prepaid">Prepaid (+₹40)</option><option value="COD">COD (+₹60)</option></select><div class="msg">Select a payment method.</div></div>
 
-<div class="f"><label for="pf-date">Order date</label><input id="pf-date" type="date"><div class="msg">Select the order date.</div></div>
+<div class="f"><label for="pf-date">Order date <span class="pfreq" aria-hidden="true">*</span></label><input aria-required="true" id="pf-date" type="date"><div class="msg">Select the order date.</div></div>
 <button class="btn" type="submit">Review details</button>
 </form>
 </div>
