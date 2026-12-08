@@ -69,3 +69,6 @@ Note: on GitHub Pages everything is saved on each device, so roles and the share
 
 ## Sign-in (optional)
 A multi-user sign-in screen in the app's own theme: email + password, email verification on sign-up and password reset (tap the link in the email, or type a 6-digit code if the email template is switched to codes), and owner-managed access (only invited emails can join). It runs on Supabase. See `SETUP-LOGIN.md`, `supabase/setup.sql` and `config.js`. Leave `config.js` empty to run without sign-in.
+
+## Returns and refund
+Plus menu > **Returns and refund** > Record return or refund. Enter the product code, pieces, refund amount, customer and reason. Good pieces go back into Stock. The refund appears in Expenses as **Returns and refund** and in the Summary's Returns card, and profit is reduced once.
