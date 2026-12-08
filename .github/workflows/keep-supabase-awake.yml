@@ -1,0 +1,21 @@
+# Supabase free projects pause after about 7 days without activity, and sign-in then
+# fails with "Load failed" / "Failed to fetch". This pings the project twice a week
+# so it stays awake. It reads the address and public key from config.js.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: "17 5 * * 1,4"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping Supabase
+        run: |
+          URL=$(grep -oE 'url: *"[^"]+"' config.js | head -1 | sed -E 's/url: *"([^"]+)"/\1/')
+          KEY=$(grep -oE 'anonKey: *"[^"]+"' config.js | head -1 | sed -E 's/anonKey: *"([^"]+)"/\1/')
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "config.js has no Supabase address; nothing to ping"; exit 0; fi
+          echo "Pinging $URL"
+          curl -sS -m 30 -o /dev/null -w "auth health: %{http_code}\n" "$URL/auth/v1/health" -H "apikey: $KEY"
+          curl -sS -m 30 -o /dev/null -w "database: %{http_code}\n" "$URL/rest/v1/members?select=email&limit=1" -H "apikey: $KEY"

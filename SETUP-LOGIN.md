@@ -57,3 +57,8 @@ Open **Orders** from the bottom bar, then enter the Firebase API key, the admin 
 - **Owner**: everything, including expenses and profit, and can add or remove people. You can make as many owners as you like.
 - **Manager**: sales, stock, purchases, products, orders and customers. No expenses or profit.
 - **Packing staff**: deliveries and stock.
+
+## If sign-in shows "Load failed" or "Failed to fetch"
+The page cannot reach Supabase. On the free plan a project **pauses after about 7 days without activity**, and then every sign-in fails like this on phone and computer. Open https://supabase.com/dashboard, choose the project and press **Restore project**. Wait a couple of minutes, then try again.
+To keep it from pausing again, the repository has a small scheduled job (`.github/workflows/keep-supabase-awake.yml`) that pings the project twice a week. Check that it is enabled under the repository's **Actions** tab. If it still pauses, or you want it to never pause, use a paid Supabase plan.
+Also check that `config.js` has the right Project URL and the publishable (anon) key from **Project Settings > API**.
