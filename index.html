@@ -570,7 +570,7 @@ function sendOrder(){
     showSuccess();
   }).catch(function(e){
     var m=String(e&&e.message||"");
-    er.textContent=/TOO_MANY|BUSY/.test(m)?"Too many orders just now. Please wait a minute and try again.":/BAD_/.test(m)?"Some details look wrong. Tap Edit details and check them.":"Could not send your order. Check your internet and try again.";
+    er.textContent=/TOO_MANY|BUSY/.test(m)?"Too many orders just now. Please wait a minute and try again.":/BAD_/.test(m)?"Some details look wrong. Tap Edit details and check them.":/schema cache|Could not find the function|does not exist|PGRST202|404/.test(m+" "+(e&&e.code||""))?"The order form is not switched on yet. Please tell the shop owner to finish the setup, then try again.":/Failed to fetch|Load failed|NetworkError|network|no client/i.test(m)?"Could not reach us. Check your internet and try again.":"Could not send your order"+(m?" ("+m.slice(0,80)+")":"")+". Please try again, or contact the shop.";
     er.style.display="block";
   }).then(function(){b.disabled=false;b.textContent="Confirm and send"});
 }
