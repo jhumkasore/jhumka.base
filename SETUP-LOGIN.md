@@ -69,3 +69,9 @@ The database still has an older version of the setup. Open Supabase > **SQL Edit
 ## Customer order form (built into Jhumka Base)
 Open **Orders**: the "Customer order form" card shows the link (`https://jhumkasore.github.io/jhumka.base/?order`). Copy it or press Share and send it to any customer. They need no account. When they press Confirm, the order appears in Orders with its label already made. Review it, then add it to Deliveries (or turn on Auto-add).
 This needs the latest `supabase/setup.sql` run once in the Supabase SQL Editor (it adds the `submit_web_order` function). The separate Firebase form repository is no longer needed.
+
+## Order form says "not switched on yet" / 404 in the Supabase logs
+The database does not have the order function. Run `supabase/order-form.sql` (short) or the whole `supabase/setup.sql` in the SQL Editor. To confirm, run `supabase/check.sql`: every row should say OK.
+
+## More than one owner
+Owners add other owners in **People with access**: type the email, choose **Owner**, press Give access. Each owner then creates their account with that email. Running setup.sql again never removes or downgrades an owner, and adding an existing owner again with a lower role does nothing to them. To lower someone, use the role menu next to their name.

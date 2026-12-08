@@ -68,7 +68,7 @@ begin
   if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'BAD_EMAIL'; end if;
   if p_role not in ('owner','manager','staff') then raise exception 'BAD_ROLE'; end if;
   insert into public.members(email, role, added_by) values (e, p_role, public.my_email())
-  on conflict (email) do update set role = excluded.role;
+  on conflict (email) do update set role = excluded.role where public.members.role <> 'owner';  -- never downgrades an existing owner
 end $$;
 
 -- Change what someone can do (owner, manager or staff). You cannot change your own role.
