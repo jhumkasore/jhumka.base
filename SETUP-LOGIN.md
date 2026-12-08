@@ -65,3 +65,7 @@ Also check that `config.js` has the right Project URL and the publishable (anon)
 
 ## If "Give access" says "Could not find the function public.invite_member"
 The database still has an older version of the setup. Open Supabase > **SQL Editor** > **New query**, paste the whole of `supabase/setup.sql`, press **Run**, and wait for "Success". Then refresh the app and add the email again. Running it twice is safe.
+
+## Customer order form (built into Jhumka Base)
+Open **Orders**: the "Customer order form" card shows the link (`https://jhumkasore.github.io/jhumka.base/?order`). Copy it or press Share and send it to any customer. They need no account. When they press Confirm, the order appears in Orders with its label already made. Review it, then add it to Deliveries (or turn on Auto-add).
+This needs the latest `supabase/setup.sql` run once in the Supabase SQL Editor (it adds the `submit_web_order` function). The separate Firebase form repository is no longer needed.

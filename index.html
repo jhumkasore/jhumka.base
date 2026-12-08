@@ -390,10 +390,205 @@ details.rets[open] summary{padding-bottom:12px;border-bottom:1px solid var(--lin
 }
 </style>
 
+<script>if(/[?&]order(=|&|$)/.test(location.search)||location.hash==="#order"){window.JH_PUBLIC=1;document.documentElement.className+=" pub";}</script>
+<style id="pubform-css">
+#pubform{--bg:#ececee;--card:#fff;--ink:#0d0d0f;--mute:#6c6c74;--field:#f2f2f4;--line:#e3e3e7;--accent:#7a37b0;--err:#b3261e;--btn:#0d0d0f;--btnink:#fff;color-scheme:light;position:relative;min-height:100vh;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){#pubform{--bg:#121214;--card:#1c1c20;--ink:#f4f4f6;--mute:#9a9aa4;--field:#26262b;--line:#34343b;--accent:#b583e6;--err:#ff8a80;--btn:#f4f4f6;--btnink:#0d0d0f;color-scheme:dark}}
+#pubform *{box-sizing:border-box}
+#pubform[hidden]{display:none}
+html.pub,html.pub body{background:#ececee;margin:0}
+@media (prefers-color-scheme:dark){html.pub,html.pub body{background:#121214}}
+html.pub body>*:not(#pubform):not(script){display:none!important}
+#pubform .pfbrand{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:24px}
+#pubform .wrap{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+#pubform header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+#pubform h1{font-size:38px;line-height:1.05;letter-spacing:-.035em;margin:0 0 8px;font-weight:800}
+#pubform h1 em{display:block;font-style:normal;color:var(--mute);opacity:.7}
+#pubform .lead{color:var(--mute);margin:0 0 24px}
+#pubform .card{background:var(--card);border-radius:28px;padding:22px 18px 8px}
+#pubform .f{margin-bottom:18px}
+#pubform label{display:block;font-weight:600;font-size:15px;margin-bottom:7px}
+#pubform input, #pubform select, #pubform textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1.5px solid transparent;border-radius:16px;padding:13px 14px;outline:none;appearance:none;-webkit-appearance:none}
+#pubform textarea{min-height:92px;resize:vertical}
+#pubform select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:40px}
+#pubform input:focus, #pubform select:focus, #pubform textarea:focus{border-color:var(--accent)}
+#pubform .bad{border-color:var(--err)}
+#pubform .msg{color:var(--err);font-size:13px;margin-top:5px;min-height:0;display:none}
+#pubform .bad+.msg{display:block}
+#pubform .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#pubform .rupee{position:relative}.rupee b{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:600}.rupee input{padding-left:30px}
+#pubform .btn{width:100%;border:0;border-radius:999px;background:var(--btn);color:var(--btnink);font:inherit;font-weight:800;font-size:17px;padding:16px;cursor:pointer;margin:6px 0 14px}
+#pubform .btn.alt{background:var(--field);color:var(--ink)}
+#pubform .total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 4px 18px;border-top:1px solid var(--line);margin-top:-4px}
+#pubform .total span{color:var(--mute)}.total strong{font-size:22px;letter-spacing:-.02em}
+#pubform .done{display:none;text-align:left}
+#pubform .tick{width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:28px;margin-bottom:16px}
+#pubform dl{margin:18px 0;border-top:1px solid var(--line)}
+#pubform dl div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
+#pubform dt{color:var(--mute)}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+#pubform .inv{background:var(--field);border-radius:20px;padding:6px 16px;margin:0 0 20px}
+#pubform .inv h2{font-size:15px;margin:12px 0 4px}
+#pubform .inv div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+#pubform .inv div:last-child{border:0}
+#pubform .inv .t{font-weight:800;font-size:20px;padding:12px 0}
+#pubform .addrbox{background:var(--field);border-radius:20px;padding:14px 16px;margin:18px 0}
+#pubform .addrbox small{color:var(--mute);font-size:13px}
+#pubform .addrbox p{margin:6px 0 0;font-weight:600;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+#pubform .ok{position:fixed;inset:0;z-index:50;background:#008c5f;display:grid;place-items:center;color:#fff;text-align:center;padding:24px}
+#pubform .ok[hidden]{display:none}
+#pubform .circ{width:140px;height:140px;border-radius:50%;background:#fff;display:grid;place-items:center;margin:0 auto 24px;transform:scale(0)}
+#pubform .ok.go .circ{animation:pfpop .5s cubic-bezier(.2,1.4,.4,1) forwards}
+#pubform .ok path{stroke-dasharray:50;stroke-dashoffset:50}
+#pubform .ok.go path{animation:pfdraw .45s .45s ease-out forwards}
+#pubform .ok h2{font-size:32px;font-weight:800;margin:0 0 8px;opacity:0}
+#pubform .ok p{margin:0 0 28px;opacity:0}
+#pubform .ok button{border:0;border-radius:999px;background:#fff;color:#007a53;font:inherit;font-weight:800;padding:13px 24px;cursor:pointer;opacity:0}
+#pubform .ok.go h2{animation:pffade .5s .8s forwards}
+#pubform .ok.go p{animation:pffade .5s 1s forwards}
+#pubform .ok.go button{animation:pffade .5s 1.4s forwards}
+@keyframes pfpop{to{transform:scale(1)}}
+@keyframes pfdraw{to{stroke-dashoffset:0}}
+@keyframes pffade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#pubform .ok *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
 </head>
 <body>
+<div id="pubform" hidden><div class="wrap">
+<div class="pfbrand">Jhumka</div>
+
+<div id="pf-formView">
+<h1>Your order details.<em>Fill in and send.</em></h1>
+<p class="lead">All fields are needed, except the alternate number, so we can pack and ship your order correctly.</p>
+<form class="card" id="pf-form" novalidate>
+<div class="f"><label for="pf-name">Customer name</label><input id="pf-name" autocomplete="name" placeholder="Full name"><div class="msg">Enter your name.</div></div>
+<div class="f"><label for="pf-phone">Phone number</label><input id="pf-phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number"><div class="msg">Phone number must be exactly 10 digits.</div></div>
+<div class="f"><label for="pf-alt">Alternate mobile number <span style="font-weight:400;color:var(--mute)">(optional)</span></label><input id="pf-alt" type="tel" inputmode="numeric" maxlength="10" placeholder="Another 10-digit number"><div class="msg">Alternate number must be exactly 10 digits, or leave it empty.</div></div>
+<div class="f"><label for="pf-pin">Pincode</label><input id="pf-pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="6 digits"><div class="msg">Pincode must be exactly 6 digits.</div></div>
+<div class="f"><label for="pf-addr">Address (for labels)</label><textarea id="pf-addr" autocomplete="street-address" placeholder="House no, street, area, city, state"></textarea><div class="msg">Enter your full address.</div></div>
+<div class="f"><label for="pf-prod">Product (item number or name)</label><input id="pf-prod" placeholder="e.g. J-102 or Peacock jhumka"><div class="msg">Enter the item number or name.</div></div>
+<div class="row">
+<div class="f"><label for="pf-qty">Quantity</label><select id="pf-qty"><option value="">Select</option></select><div class="msg">Select quantity.</div></div>
+<div class="f"><label for="pf-price">Price each</label><div class="rupee"><b>₹</b><input id="pf-price" type="number" inputmode="decimal" min="1" step="any" placeholder="0"></div><div class="msg">Enter the price.</div></div>
+</div>
+<div class="f"><label for="pf-pay">Payment method</label><select id="pf-pay"><option value="">Select</option><option value="Prepaid">Prepaid (+₹40)</option><option value="COD">COD (+₹60)</option></select><div class="msg">Select a payment method.</div></div>
+
+<div class="f"><label for="pf-date">Order date</label><input id="pf-date" type="date"><div class="msg">Select the order date.</div></div>
+<button class="btn" type="submit">Review details</button>
+</form>
+</div>
+
+<div class="card done" id="pf-doneView">
+<h1 style="font-size:30px">Review your details</h1>
+<p class="lead" style="margin-bottom:0">Check your address and details. If everything is correct, confirm to send them to us.</p>
+<dl id="pf-summary" hidden></dl>
+<div class="addrbox"><small>Delivery address</small><p id="pf-addrText"></p></div>
+<div class="inv" id="pf-invoice"></div>
+<div class="msg" id="pf-sendErr" style="margin:0 0 10px">Could not send your order. Check your internet and try again.</div>
+<button class="btn" id="pf-wa">Confirm and send</button>
+<button class="btn alt" id="pf-copy" hidden>Copy details</button>
+<button class="btn alt" id="pf-edit">Edit details</button>
+</div>
+</div>
+
+<div class="ok" id="pf-okView" hidden><div><div class="circ"><svg viewBox="0 0 52 52" width="84" height="84" aria-hidden="true"><path d="M14 27l8 8 16-17" fill="none" stroke="#3fbf7f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>Order Confirmed!</h2><p>Thank you. We will contact you soon.</p><button id="pf-newOrder">Place another order</button></div></div></div>
 <script src="config.js"></script>
 <script src="assets/supabase.js"></script>
+<script>
+(function(){
+if(!window.JH_PUBLIC)return;
+document.title="Jhumka order form";
+var go=function(){document.getElementById("pubform").hidden=false;
+
+// Shop owner: put your WhatsApp number here with country code, digits only (e.g. "919876543210").
+
+
+var $ = function(id){return document.getElementById("pf-"+id)};
+var ids = ["name","phone","alt","pin","addr","prod","qty","price","pay","date"];
+var rules = {
+  name:function(v){return v.trim().length>1},
+  phone:function(v){return /^\d{10}$/.test(v)},
+  pin:function(v){return /^\d{6}$/.test(v)},
+  addr:function(v){return v.trim().length>9},
+  prod:function(v){return v.trim().length>0},
+  qty:function(v){return v!==""},
+  price:function(v){return Number(v)>0},
+  pay:function(v){return v!==""},
+  alt:function(v){return v===""||/^\d{10}$/.test(v)},
+  date:function(v){return v!==""}
+};
+var q = $("qty");
+for (var i=1;i<=20;i++){var o=document.createElement("option");o.value=o.textContent=i;q.appendChild(o)}
+$("date").value = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+function ok(id){var v=$(id).value,r=rules[id](v);$(id).classList.toggle("bad",!r);return r}
+ids.forEach(function(id){
+  $(id).addEventListener("input",function(){
+    if(id==="phone"||id==="alt"||id==="pin")$(id).value=$(id).value.replace(/\D/g,"");
+    if($(id).classList.contains("bad"))ok(id);
+    total();
+  });
+  $(id).addEventListener("change",function(){ok(id);total()});
+});
+function total(){}
+
+var data=null;
+function fmtDate(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+$("form").addEventListener("submit",function(e){
+  e.preventDefault();
+  var good=true,first=null;
+  ids.forEach(function(id){if(!ok(id)){good=false;if(!first)first=$(id)}});
+  if(!good){first.focus();return}
+  var qty=Number($("qty").value),price=Number($("price").value);
+  data=[["Customer name",$("name").value.trim()],["Phone number",$("phone").value],["Alternate number",$("alt").value||"Not added"],["Pincode",$("pin").value],["Address",$("addr").value.trim()],["Product",$("prod").value.trim()],["Payment method",$("pay").value],["Order date",fmtDate($("date").value)]];
+  var dl=$("summary");dl.textContent="";$("addrText").textContent=[$("name").value.trim(),"Phone: "+$("phone").value+($("alt").value?", "+$("alt").value:""),$("addr").value.trim(),"Pincode: "+$("pin").value].join("\n");
+  data.forEach(function(r){var d=document.createElement("div"),a=document.createElement("dt"),b=document.createElement("dd");a.textContent=r[0];b.textContent=r[1];d.appendChild(a);d.appendChild(b);dl.appendChild(d)});
+  var inr=function(n){return "₹"+n.toLocaleString("en-IN")},fee=$("pay").value==="COD"?60:40,sub=qty*price;
+  window.invRows=[["Price each",inr(price)],["Quantity","× "+qty],["Items total",inr(sub)],[$("pay").value+" charge","+ "+inr(fee)],["Total to pay",inr(sub+fee)]];
+  var iv=$("invoice");iv.textContent="";var h=document.createElement("h2");h.textContent="Invoice";iv.appendChild(h);
+  invRows.forEach(function(r,i){var d=document.createElement("div"),a=document.createElement("span"),b=document.createElement("span");if(i===invRows.length-1)d.className="t";a.textContent=r[0];b.textContent=r[1];d.appendChild(a);d.appendChild(b);iv.appendChild(d)});
+  $("formView").style.display="none";$("doneView").style.display="block";window.scrollTo(0,0);
+});
+function text(){return "Jhumka order\n"+data.map(function(r){return r[0]+": "+r[1]}).join("\n")+"\n\nInvoice\n"+invRows.map(function(r){return r[0]+": "+r[1]}).join("\n")}
+function ting(){try{var C=window.AudioContext||window.webkitAudioContext,a=new C(),t=a.currentTime;[[880,0],[1318.5,.12]].forEach(function(n){var o=a.createOscillator(),g=a.createGain(),s=t+n[1];o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.35,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+1.1);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+1.2)})}catch(e){}}
+function showOk(){$("ok").classList.add("on")}
+
+var PFSB=null;
+function pfClient(){
+  var c=window.JHUMKA_CLOUD;
+  if(PFSB)return PFSB;
+  if(!window.supabase||!c||!c.url||!c.anonKey)return null;
+  PFSB=window.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  return PFSB;
+}
+function sendOrder(){
+  var b=$("wa"),er=$("sendErr");b.disabled=true;b.textContent="Sending\u2026";er.style.display="none";
+  var o={name:$("name").value.trim(),phone:$("phone").value,altPhone:$("alt").value,pincode:$("pin").value,address:$("addr").value.trim(),product:$("prod").value.trim(),payment:$("pay").value,orderDate:$("date").value,qty:Number($("qty").value),price:Number($("price").value)};
+  var c=pfClient();
+  (c?c.rpc("submit_web_order",{p:o}):Promise.reject(new Error("no client"))).then(function(r){
+    if(r.error)throw r.error;
+    showSuccess();
+  }).catch(function(e){
+    var m=String(e&&e.message||"");
+    er.textContent=/TOO_MANY|BUSY/.test(m)?"Too many orders just now. Please wait a minute and try again.":/BAD_/.test(m)?"Some details look wrong. Tap Edit details and check them.":"Could not send your order. Check your internet and try again.";
+    er.style.display="block";
+  }).then(function(){b.disabled=false;b.textContent="Confirm and send"});
+}
+$("wa").addEventListener("click",sendOrder);
+$("copy").addEventListener("click",function(){
+  var b=$("copy");
+  function done(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy details"},1800)}
+  try{navigator.clipboard.writeText(text()).then(done,function(){b.textContent="Copy not allowed here"})}catch(e){b.textContent="Copy not allowed here"}
+});
+$("edit").addEventListener("click",function(){$("doneView").style.display="none";$("formView").style.display="block"});
+function chime(){try{var C=window.AudioContext||window.webkitAudioContext,a=new C(),t=a.currentTime;[[659.25,0],[880,.14],[1318.5,.3]].forEach(function(n){var o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.25,t+n[1]+.02);g.gain.exponentialRampToValueAtTime(.001,t+n[1]+.6);o.connect(g);g.connect(a.destination);o.start(t+n[1]);o.stop(t+n[1]+.65)})}catch(e){}}
+function showSuccess(){var v=$("okView");v.hidden=false;void v.offsetWidth;v.classList.add("go");chime()}
+$("newOrder").addEventListener("click",function(){location.reload()});
+
+
+};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go();
+})();
+</script>
 <script>
 /* Jhumka Base cloud sign-in (Supabase). Active only when config.js sets window.JHUMKA_CLOUD and the page is not inside Claude. */
 (function(){
@@ -2165,6 +2360,25 @@ async function fbSync(){
   FB.busy=false;
   if(S.tab==='weborders'&&$('#scrim').hidden&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))render();
 }
+var LP={busy:0,warned:0,t:0};
+function labelSoon(){clearTimeout(LP.t);LP.t=setTimeout(labelPending,600+Math.floor(Math.random()*2400));}
+async function labelPending(){
+  if(LP.busy||!CL||!S.loaded||!S.canWrite||!P('editProducts'))return;
+  var need=S.weborders.filter(function(w){return w.status==='new'&&!w.awb&&!w.why;}).map(function(w){return Object.assign({},w);});
+  var auto=FB.auto&&S.weborders.some(function(w){return w.status==='new'&&!w.why;});
+  if(!need.length&&!auto)return;
+  LP.busy=1;
+  try{
+    var made=0,added=0;
+    if(need.length){var lw=await labelWeb(need.map(function(w){return {id:w.id,data:w};}));if(lw&&lw.short){if(!LP.warned){LP.warned=1;toast('Labels need more barcodes. Upload more on the Barcodes page.');}}else made=need.length;}
+    if(FB.auto){
+      var todo=S.weborders.filter(function(w){return w.status==='new'&&!w.why&&w.awb;}).map(function(w){return Object.assign({},w);});
+      if(todo.length){var r=await addWeb(todo,false);added=r.added.length;}
+    }
+    if(made)toast(pl(made,'new order')+' from your form, labels ready'+(added?' · '+added+' added to Deliveries':''));
+  }catch(e){}
+  LP.busy=0;
+}
 function fbTimer(){
   if(FB.timer)return;
   FB.timer=setInterval(function(){if(FB.on&&!document.hidden)fbSync();},20000);
@@ -2185,12 +2399,13 @@ function viewWeb(){
   if(FB.on)conn='<section class="card wide"><div class="card-h"><span class="lbl">Order form connection</span><span class="pill">Live</span></div>'+
     '<p class="hint">Connected as '+esc(FB.email)+'. Checks for new orders every 20 seconds while this page is open.'+(FB.last?' Last checked '+esc(new Date(FB.last).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}))+'.':'')+'</p>'+(FB.err?'<div class="note">'+esc(FB.err)+'</div>':'')+
     '<div class="stk"><button type="button" class="btn sm primary" data-act="fbnow">'+(FB.busy?'Checking…':'Check now')+'</button><button type="button" class="btn sm'+(FB.auto?' primary':'')+'" data-act="fbauto" aria-pressed="'+FB.auto+'">Auto-add to Deliveries: '+(FB.auto?'On':'Off')+'</button><button type="button" class="btn sm" data-act="fbout">Disconnect</button></div></section>';
-  else if(!can)conn='<section class="card wide"><p class="hint">Only the owner or a manager can connect the order form.</p></section>';
-  else conn='<section class="card wide"><div class="card-h"><span class="lbl">Connect your order form</span></div>'+
-    '<form data-form="fb" novalidate>'+fld('fb-key','Firebase API key','<input id="fb-key" type="text" value="'+esc(FB.key)+'" autocomplete="off" autocapitalize="off" spellcheck="false">','')+
-    fld('fb-email','Admin email','<input id="fb-email" type="email" value="'+esc(FB.email)+'" autocomplete="username">','')+
-    fld('fb-pw','Password','<input id="fb-pw" type="password" autocomplete="current-password">','The password is kept only in this open page. It is never saved.')+
-    '<div class="err" id="fb-err" role="alert">'+esc(FB.err)+'</div><button class="btn primary" type="button" data-act="fbconnect" style="width:100%">Connect</button></form></section>';
+  else conn='';
+  var plink=location.origin+location.pathname+'?order';
+  conn+='<section class="card wide"><div class="card-h"><span class="lbl">Customer order form</span></div>'+
+    '<p class="hint">Send this link to a customer. They fill in their details, and the order appears here with its label ready. Anyone with the link can send an order, nothing else.</p>'+
+    '<div class="note" style="word-break:break-all;user-select:all">'+esc(plink)+'</div>'+
+    '<div class="stk"><button type="button" class="btn sm primary" data-act="wlcopy">Copy link</button><button type="button" class="btn sm" data-act="wlshare">Share</button><button type="button" class="btn sm" data-act="wlopen">Preview</button>'+
+    (can?'<button type="button" class="btn sm'+(FB.auto?' primary':'')+'" data-act="fbauto" aria-pressed="'+FB.auto+'">Auto-add to Deliveries: '+(FB.auto?'On':'Off')+'</button>':'')+'</div></section>';
   var tdy=today(),yd=(function(){var d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());})(),sel=S.wd==='today'?tdy:S.wd;
   var all=S.weborders.map(function(w){return Object.assign({date:w.orderDate||'',createdAt:w.placedMs||0},w);});
   var shown=sel==='all'?all:all.filter(function(w){return w.date===sel;});
@@ -3876,6 +4091,11 @@ var ACT={
     catch(e){er.textContent=(e&&e.msg)?e.msg:'Could not reach Firebase. Check your internet. This page must be hosted on your own website, not inside Claude.';b.disabled=false;b.textContent='Connect';}
   },
   fbnow:function(){fbSync();},
+  wlcopy:function(){var l=location.origin+location.pathname+'?order',ok=function(){toast('Link copied');},no=function(){toast('Press and hold the link to copy it');};
+    try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(ok,no);else no();}catch(e){no();}},
+  wlshare:function(){var l=location.origin+location.pathname+'?order';
+    if(navigator.share)navigator.share({title:'Jhumka order form',text:'Fill in your order details:',url:l}).catch(function(){});else ACT.wlcopy();},
+  wlopen:function(){window.open(location.origin+location.pathname+'?order','_blank','noopener');},
   fbauto:function(){FB.auto=!FB.auto;fbSave();render();},
   fbout:function(){FB.on=false;FB.tok='';FB.refresh='';FB.err='';render();},
   kadd:function(){
@@ -4126,6 +4346,7 @@ paintTheme();
 render();
 
 async function boot(){
+  if(window.JH_PUBLIC)return;
   try{DB=window.claude&&window.claude.use?await window.claude.use('db'):null;}catch(e){DB=null;}
   try{ASSETS=window.claude&&window.claude.use?await window.claude.use('assets'):null;}catch(e){ASSETS=null;}
   try{
@@ -4146,6 +4367,7 @@ async function boot(){
       S[c]=snap.docs.map(function(d){return Object.assign({},d.data(),{id:d.id});});
       S.got[c]=true;if(COLS.every(function(k){return S.got[k];}))S.loaded=true;
       render();
+      if(c==='weborders')labelSoon();
     },function(){S.got[c]=true;if(COLS.every(function(k){return S.got[k];}))S.loaded=true;render();});
   });
   DB.doc('config/settings').onSnapshot(function(s){
