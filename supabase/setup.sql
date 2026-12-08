@@ -158,3 +158,6 @@ do $$ begin
   end if;
 end $$;
 alter table public.docs replica identity full;
+
+-- make the new functions visible to the API straight away
+notify pgrst, 'reload schema';

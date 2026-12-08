@@ -62,3 +62,6 @@ Open **Orders** from the bottom bar, then enter the Firebase API key, the admin 
 The page cannot reach Supabase. On the free plan a project **pauses after about 7 days without activity**, and then every sign-in fails like this on phone and computer. Open https://supabase.com/dashboard, choose the project and press **Restore project**. Wait a couple of minutes, then try again.
 To keep it from pausing again, the repository has a small scheduled job (`.github/workflows/keep-supabase-awake.yml`) that pings the project twice a week. Check that it is enabled under the repository's **Actions** tab. If it still pauses, or you want it to never pause, use a paid Supabase plan.
 Also check that `config.js` has the right Project URL and the publishable (anon) key from **Project Settings > API**.
+
+## If "Give access" says "Could not find the function public.invite_member"
+The database still has an older version of the setup. Open Supabase > **SQL Editor** > **New query**, paste the whole of `supabase/setup.sql`, press **Run**, and wait for "Success". Then refresh the app and add the email again. Running it twice is safe.
