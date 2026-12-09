@@ -2386,6 +2386,7 @@ async function fbSync(){
   FB.busy=false;
   if(S.tab==='weborders'&&$('#scrim').hidden&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))render();
 }
+var CLR={busy:0};
 var LP={busy:0,warned:0,t:0};
 function labelSoon(){clearTimeout(LP.t);LP.t=setTimeout(labelPending,600+Math.floor(Math.random()*2400));}
 async function labelPending(){
@@ -4393,9 +4394,10 @@ async function boot(){
   BOOTED=true;
   if(!DB){
     S.offline=true;loadLocal();
+    if(window.JH_DEMO!==true){var hadS=hasSample();COLS.forEach(function(c){S[c]=S[c].filter(function(x){return !x.sample;});});if(hadS)saveLocal();}
     try{S.lastBackup=+localStorage.getItem('jhumka-lastbackup')||0;}catch(e){}
     var fresh=false;try{fresh=localStorage.getItem(LS)===null&&localStorage.getItem(DEMO_OFF_KEY)===null;}catch(e){}
-    if(fresh){var dm=demoData();COLS.forEach(function(c){S[c]=dm[c]||[];});saveLocal();}
+    if(fresh&&window.JH_DEMO===true){var dm=demoData();COLS.forEach(function(c){S[c]=dm[c]||[];});saveLocal();}
     loadProfileLocal();S.loaded=true;render();startLocalProfile();return;}
   COLS.forEach(function(c){
     DB.collection(c).onSnapshot(function(snap){
@@ -4403,6 +4405,7 @@ async function boot(){
       S.got[c]=true;if(COLS.every(function(k){return S.got[k];}))S.loaded=true;
       render();
       if(c==='weborders')labelSoon();
+      if(S.loaded&&S.canWrite&&!CLR.busy&&window.JH_DEMO!==true&&hasSample()){CLR.busy=1;clearSamples().then(function(){CLR.busy=0;},function(){CLR.busy=0;});}
     },function(){S.got[c]=true;if(COLS.every(function(k){return S.got[k];}))S.loaded=true;render();});
   });
   DB.doc('config/settings').onSnapshot(function(s){

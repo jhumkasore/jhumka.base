@@ -72,3 +72,6 @@ A multi-user sign-in screen in the app's own theme: email + password, email veri
 
 ## Returns and refund
 Plus menu > **Returns and refund** > Record return or refund. Enter the product code, pieces, refund amount, customer and reason. Good pieces go back into Stock. The refund appears in Expenses as **Returns and refund** and in the Summary's Returns card, and profit is reduced once.
+
+## Demo data
+The app no longer creates demo entries. Any leftover sample entries are removed automatically the first time an owner or manager opens the app. `supabase/remove-demo.sql` does the same from the Supabase SQL Editor.
