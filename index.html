@@ -2453,6 +2453,21 @@ function viewWeb(){
     '<section class="card wide">'+bar+'</section>'+
     '<section class="card wide"><div class="card-h"><span class="lbl">'+(sel==='all'?'All orders':(sel===tdy?'Today':esc(fmtD(sel))))+'</span><span class="hrow">'+(can&&S.weborders.some(function(w){return w.status!=='added'&&!w.why;})?'<button type="button" class="btn sm primary" data-act="waddall">Review, then add all to Deliveries</button>':'')+'<span class="pill">'+shown.length+'</span></span></div>'+body+'</section>';
 }
+function webEditForm(w){
+  var prods=S.products.slice().sort(function(a,b){return String(a.itemNo).localeCompare(String(b.itemNo));});
+  return sheetHead('Edit order details')+'<form data-form="webedit" novalidate>'+
+    fld('we-name','Customer name','<input id="we-name" type="text" maxlength="80" autocomplete="off" value="'+esc(w.name||'')+'">')+
+    '<div class="two">'+fld('we-phone','Phone','<input id="we-phone" type="tel" inputmode="numeric" maxlength="10" value="'+esc(w.phone||'')+'">')+
+    fld('we-alt','Alternate phone','<input id="we-alt" type="tel" inputmode="numeric" maxlength="10" value="'+esc(w.altPhone||'')+'">')+'</div>'+
+    fld('we-addr','Address','<textarea id="we-addr" rows="3" maxlength="400">'+esc(w.address||'')+'</textarea>')+
+    fld('we-pin','Pincode','<input id="we-pin" type="text" inputmode="numeric" maxlength="6" value="'+esc(w.pincode||'')+'">')+
+    fld('we-prod','Product code','<input id="we-prod" list="we-codes" type="text" autocomplete="off" autocapitalize="characters" value="'+esc(w.product||'')+'"><datalist id="we-codes">'+prods.map(function(p){return '<option value="'+esc(p.itemNo)+'">'+esc(p.name)+'</option>';}).join('')+'</datalist>')+
+    '<div class="two">'+fld('we-qty','Pieces','<input id="we-qty" type="number" inputmode="numeric" min="1" max="50" step="1" value="'+esc(+w.qty||1)+'">')+
+    fld('we-price','Price each (₹)','<input id="we-price" type="number" inputmode="decimal" min="0" step="any" value="'+esc(w.price==null?'':w.price)+'">')+'</div>'+
+    '<div class="two">'+fld('we-pay','Payment','<select id="we-pay"><option value="Prepaid"'+(w.payment==='Prepaid'?' selected':'')+'>Prepaid</option><option value="COD"'+(w.payment==='COD'?' selected':'')+'>COD</option></select>')+
+    fld('we-date','Order date','<input id="we-date" type="date" value="'+esc(w.orderDate||today())+'">')+'</div>'+
+    '<div class="err" id="err" role="alert"></div><div class="actions"><button class="btn primary" type="submit" id="savebtn">Save changes</button></div></form>';
+}
 function webSheet(id){
   var w=S.weborders.filter(function(x){return x.id===id;})[0];if(!w)return '';
   var can=S.canWrite&&P('editProducts'),isNew=w.status!=='added',p=byProduct(w.product);
@@ -2463,7 +2478,7 @@ function webSheet(id){
     (w.awb?'<div class="fld" style="margin-top:14px"><span class="lab">Tracking ID</span><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><div class="r-t" style="word-break:break-all;user-select:all">'+esc(w.awb)+'</div><button class="btn sm primary" type="button" data-act="copycode" data-code="'+esc(w.awb)+'">Copy</button></div>'+
       previewBox(labelSvg({key:w.id,c:{name:w.name,phone:w.phone,pin:w.pincode,addr:w.address},name:w.name,date:w.orderDate,ref:w.id,collect:w.payment==='COD'?(+w.total||0):0,total:+w.total||0,lines:[{qty:+w.qty||1,name:w.product,total:(+w.qty||1)*(+w.price||0)}]},w.awb,lblCfg()))+'</div>':'')+
     (w.why&&isNew?'<div class="note">'+esc(w.why)+'</div>':'')+
-    (can?'<div class="actions" style="flex-direction:column">'+(isNew?'<button class="btn primary" type="button" data-act="wadd" data-id="'+esc(w.id)+'">Add to Deliveries</button>'+(!p?'<button class="btn" type="button" data-act="wadd" data-new="1" data-id="'+esc(w.id)+'">Add and create this as a new product</button>':''):'<p class="hint">Already added to Deliveries.</p>')+
+    (can?'<div class="actions" style="flex-direction:column">'+(isNew?'<button class="btn" type="button" data-act="wedit" data-id="'+esc(w.id)+'">Edit order details</button><button class="btn primary" type="button" data-act="wadd" data-id="'+esc(w.id)+'">Add to Deliveries</button>'+(!p?'<button class="btn" type="button" data-act="wadd" data-new="1" data-id="'+esc(w.id)+'">Add and create this as a new product</button>':''):'<p class="hint">Already added to Deliveries.</p>')+
       '<button class="btn danger" type="button" data-act="wdel" data-id="'+esc(w.id)+'">Remove from this list</button></div>':'');
 }
 function parseAddr(t){
@@ -3326,6 +3341,23 @@ async function guarded(fn){
 }
 function bad(msg){throw {msg:msg};}
 var SAVE={
+  webedit:function(){return guarded(async function(){
+    var w=EDIT.rec,nm=$('#we-name').value.trim(),ph=$('#we-phone').value.replace(/\D/g,''),al=$('#we-alt').value.replace(/\D/g,''),pin=$('#we-pin').value.replace(/\D/g,''),
+      ad=$('#we-addr').value.trim(),pr=$('#we-prod').value.trim(),pay=$('#we-pay').value,od=$('#we-date').value,q=Math.round(num($('#we-qty').value)),pc=num($('#we-price').value);
+    if(!w||w.status==='added')bad('This order was already added to Deliveries. Change it there.');
+    if(nm.length<2)bad('Enter the customer name.');
+    if(!/^\d{10}$/.test(ph))bad('Phone must be 10 digits.');
+    if(al&&!/^\d{10}$/.test(al))bad('Alternate phone must be 10 digits, or leave it empty.');
+    if(!/^\d{6}$/.test(pin))bad('Pincode must be 6 digits.');
+    if(ad.length<10)bad('Enter the full address.');
+    if(!pr)bad('Enter the product code.');
+    if(!od)bad('Choose the order date.');
+    if(!(q>=1&&q<=50))bad('Pieces must be between 1 and 50.');
+    if(!(pc>0))bad('Enter the price.');
+    var ch=pay==='COD'?60:40;
+    await patch('weborders',w.id,{name:nm,phone:ph,altPhone:al,pincode:pin,address:ad,product:pr,payment:pay,orderDate:od,qty:q,price:pc,charge:ch,total:r2(q*pc+ch),why:''});
+    logAct('weborder','changed','order details of '+nm);
+  });},
   cmp:function(){
     var f=$('#c-from').value,t=$('#c-to').value;
     if(!f||!t){setErr('Choose both dates.');return;}
@@ -4107,6 +4139,7 @@ var ACT={
   mdel:function(b){var el=document.querySelector('#mitems .pitem[data-s="'+b.dataset.s+'"]');if(el){el.remove();mRenumber();}},
   wday:function(b){S.wd=b.dataset.v;render();},
   wopen:function(b){openSheet(webSheet(b.dataset.id));},
+  wedit:function(b){var w=S.weborders.filter(function(x){return x.id===b.dataset.id;})[0];if(!w||w.status==='added')return;EDIT={kind:'webedit',rec:w};openSheet(webEditForm(w));},
   wadd:function(b){
     var w=S.weborders.filter(function(x){return x.id===b.dataset.id;})[0];if(!w)return;
     b.disabled=true;
