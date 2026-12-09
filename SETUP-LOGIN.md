@@ -75,3 +75,6 @@ The database does not have the order function. Run `supabase/order-form.sql` (sh
 
 ## More than one owner
 Owners add other owners in **People with access**: type the email, choose **Owner**, press Give access. Each owner then creates their account with that email. Running setup.sql again never removes or downgrades an owner, and adding an existing owner again with a lower role does nothing to them. To lower someone, use the role menu next to their name.
+
+## Start fresh (remove test data, keep barcodes)
+Download a backup first (Profile > Backup). Then run `supabase/clear-business-data.sql` once in the SQL Editor. It deletes customers, sales, products, purchases, expenses, returns, collaborations, order-form orders, goals and the activity log, and keeps barcodes, people with access and settings. The app itself never adds demo data in the live version.
