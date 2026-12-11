@@ -2330,10 +2330,12 @@ async function fbList(tok){
   return all;
 }
 function webKey(o){return {name:String(o.name||'').slice(0,80),phone:String(o.phone||''),altPhone:String(o.altPhone||''),pincode:String(o.pincode||''),address:String(o.address||'').slice(0,400),product:String(o.product||'').slice(0,120),qty:+o.qty||1,price:+o.price||0,payment:o.payment==='COD'?'COD':'Prepaid',orderDate:String(o.orderDate||''),charge:+o.charge||0,total:+o.total||0,placed:String(o.createdAt||''),placedMs:Date.parse(o.createdAt||'')||0};}
+var WHY_PROD='This product is not in your list.';
+function webAddable(w){return w.status!=='added'&&(!w.why||w.why===WHY_PROD);}
 async function addWeb(list,addProducts){
   var keep=IMP,res={added:[],why:{}};
   var rows=list.map(function(o){return [o.name,o.phone,o.pincode,o.address,o.product,o.qty,o.price,o.orderDate,o.payment,o.id];});
-  IMP={type:'orders',table:{headers:['name','phone','pin','addr','product','qty','price','date','pay','ref'],rows:rows},map:{name:0,phone:1,pin:2,addr:3,product:4,qty:5,price:6,date:7,pay:8,ref:9},addProducts:!!addProducts};
+  IMP={type:'orders',table:{headers:['name','phone','pin','addr','product','qty','price','date','pay','ref'],rows:rows},map:{name:0,phone:1,pin:2,addr:3,product:4,qty:5,price:6,date:7,pay:8,ref:9},addProducts:!!addProducts,keepCode:true};
   try{
     var b=importBuild(true),order=['customers','products','sales'],i;
     for(i=0;i<order.length;i++){var l=b.out[order[i]];if(l&&l.length)await bulkPut(order[i],l);}
@@ -2344,7 +2346,7 @@ async function addWeb(list,addProducts){
     var refs={};(b.out.sales||[]).forEach(function(x){refs[x.data.ref]=1;});
     S.sales.forEach(function(x){if(x.ref)refs[x.ref]=1;});
     b.bad.forEach(function(t){var m=/^Row (\d+): (.*)$/.exec(t);if(m&&list[+m[1]-2])res.why[list[+m[1]-2].id]=m[2];});
-    list.forEach(function(o){if(refs[o.id])res.added.push(o.id);else if(!res.why[o.id]&&!addProducts)res.why[o.id]='This product is not in your list.';});
+    list.forEach(function(o){if(refs[o.id])res.added.push(o.id);else if(!res.why[o.id]&&!addProducts)res.why[o.id]=WHY_PROD;});
   }finally{IMP=keep;}
   for(var k=0;k<res.added.length;k++)await patch('weborders',res.added[k],{status:'added',addedAt:Date.now(),why:''});
   list.forEach(function(o){if(res.why[o.id]&&res.added.indexOf(o.id)<0)patch('weborders',o.id,{why:res.why[o.id]});});
@@ -2374,8 +2376,8 @@ async function fbSync(){
     for(var i=0;i<fresh.length;i++){var d=webKey(fresh[i]);d.status='new';d.gotAt=Date.now();d.why='';await put('weborders',fresh[i].id,d);fresh[i].__d=d;}
     var lw=await labelWeb(fresh.map(function(o){return {id:o.id,data:o.__d};}));if(lw&&lw.short)toast('Labels need more barcodes. Upload more on the Barcodes page.');
     if(FB.auto){
-      var todo=S.weborders.filter(function(w){return w.status==='new'&&!w.why;}).map(function(w){return Object.assign({},w);});
-      if(todo.length){var r=await addWeb(todo,false);added=r.added.length;if(r.short)toast('Labels need more barcodes. Upload more on the Barcodes page.');}
+      var todo=S.weborders.filter(webAddable).map(function(w){return Object.assign({},w);});
+      if(todo.length){var r=await addWeb(todo,true);added=r.added.length;if(r.short)toast('Labels need more barcodes. Upload more on the Barcodes page.');}
     }
     FB.last=Date.now();FB.err='';
     if(fresh.length)toast(pl(fresh.length,'new order')+' from your form, labels ready'+(added?' · '+added+' added to Deliveries':''));
@@ -2391,15 +2393,15 @@ var LP={busy:0,warned:0,t:0};
 function labelSoon(){clearTimeout(LP.t);LP.t=setTimeout(labelPending,600+Math.floor(Math.random()*2400));}
 async function labelPending(){
   if(LP.busy||!CL||!S.loaded||!S.canWrite||!P('editProducts'))return;
-  var need=S.weborders.filter(function(w){return w.status==='new'&&!w.awb&&!w.why;}).map(function(w){return Object.assign({},w);});
-  var auto=FB.auto&&S.weborders.some(function(w){return w.status==='new'&&!w.why;});
+  var need=S.weborders.filter(function(w){return webAddable(w)&&!w.awb;}).map(function(w){return Object.assign({},w);});
+  var auto=FB.auto&&S.weborders.some(webAddable);
   if(!need.length&&!auto)return;
   LP.busy=1;
   try{
     var made=0,added=0;
     if(need.length){var lw=await labelWeb(need.map(function(w){return {id:w.id,data:w};}));if(lw&&lw.short){if(!LP.warned){LP.warned=1;toast('Labels need more barcodes. Upload more on the Barcodes page.');}}else made=need.length;}
     if(FB.auto){
-      var todo=S.weborders.filter(function(w){return w.status==='new'&&!w.why&&w.awb;}).map(function(w){return Object.assign({},w);});
+      var todo=S.weborders.filter(function(w){return webAddable(w)&&w.awb;}).map(function(w){return Object.assign({},w);});
       if(todo.length){var r=await addWeb(todo,false);added=r.added.length;}
     }
     if(made)toast(pl(made,'new order')+' from your form, labels ready'+(added?' · '+added+' added to Deliveries':''));
@@ -2451,7 +2453,7 @@ function viewWeb(){
   return head()+bcLowBanner()+conn+
     statsCard('Customer orders',esc(FB.on?'Live':'Not connected'),'Waiting',String(waiting),'Added to Deliveries',String(added),'',true)+
     '<section class="card wide">'+bar+'</section>'+
-    '<section class="card wide"><div class="card-h"><span class="lbl">'+(sel==='all'?'All orders':(sel===tdy?'Today':esc(fmtD(sel))))+'</span><span class="hrow">'+(can&&S.weborders.some(function(w){return w.status!=='added'&&!w.why;})?'<button type="button" class="btn sm primary" data-act="waddall">Review, then add all to Deliveries</button>':'')+'<span class="pill">'+shown.length+'</span></span></div>'+body+'</section>';
+    '<section class="card wide"><div class="card-h"><span class="lbl">'+(sel==='all'?'All orders':(sel===tdy?'Today':esc(fmtD(sel))))+'</span><span class="hrow">'+(can&&S.weborders.some(webAddable)?'<button type="button" class="btn sm primary" data-act="waddall">Review, then add all to Deliveries</button>':'')+'<span class="pill">'+shown.length+'</span></span></div>'+body+'</section>';
 }
 function webEditForm(w){
   var prods=S.products.slice().sort(function(a,b){return String(a.itemNo).localeCompare(String(b.itemNo));});
@@ -3895,7 +3897,7 @@ function importBuild(forRun){
       if(!(oprice>0)){bad.push('Row '+n+': customer saved, order skipped (no price. Add a Price column or a selling price in Products)');if(touched)ok++;return;}
       if(!op){
         if(IMP.addProducts!==false){
-          var gno=genNo();op={id:slug(gno),itemNo:gno,name:ptxt.slice(0,80),ourPrice:0,sellPrice:oprice};prods.push(op);
+          var gno=(IMP.keepCode&&/^[A-Za-z0-9._\/-]{1,24}$/.test(ptxt)&&!findProd(ptxt))?ptxt.toUpperCase():genNo();op={id:slug(gno),itemNo:gno,name:ptxt.slice(0,80),ourPrice:0,sellPrice:oprice};prods.push(op);
           add('products',op.id,{itemNo:gno,name:op.name,ourPrice:0,sellPrice:oprice,createdAt:ca});stats.newProds++;
         }else{stats.noProd[ptxt]=(stats.noProd[ptxt]||0)+1;if(touched)ok++;return;}
       }
@@ -4146,8 +4148,8 @@ var ACT={
     addWeb([Object.assign({},w)],!!b.dataset.new).then(function(r){closeSheet();render();toast(r.added.length?'Added to Deliveries':(r.why[w.id]||'Could not add this order'));}).catch(function(e){b.disabled=false;toast(errText(e));});
   },
   waddall:function(b){
-    var todo=S.weborders.filter(function(w){return w.status!=='added'&&!w.why;}).map(function(w){return Object.assign({},w);});if(!todo.length)return;
-    b.disabled=true;addWeb(todo,false).then(function(r){render();toast(pl(r.added.length,'order')+' added to Deliveries');}).catch(function(e){b.disabled=false;toast(errText(e));});
+    var todo=S.weborders.filter(webAddable).map(function(w){return Object.assign({},w);});if(!todo.length)return;
+    b.disabled=true;addWeb(todo,true).then(function(r){render();toast(pl(r.added.length,'order')+' added to Deliveries');}).catch(function(e){b.disabled=false;toast(errText(e));});
   },
   wdel:function(b){var wo=S.weborders.filter(function(x){return x.id===b.dataset.id;})[0];
     if(wo&&wo.awb&&wo.status!=='added'&&!S.weborders.some(function(x){return x.id!==wo.id&&x.awb===wo.awb;})){var bc=S.barcodes.filter(function(x){return x.code===wo.awb;})[0];if(bc)patch('barcodes',bc.id,{used:0});}
