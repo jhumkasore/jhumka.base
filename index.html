@@ -2312,8 +2312,8 @@ function viewCollabs(){
       '<div class="kv total"><span>This month</span><b>'+money(cost)+'</b></div><div class="kv"><span>All time · '+pl(Object.keys(allCr).length,'creator')+'</span><b>'+money(allCost)+'</b></div></section>':'')+
     '<section class="card wide"><div class="card-h"><span class="lbl">All collaborations</span><span class="pill">'+list.length+'</span></div>'+body+'</section>';
 }
-var FBK='jhumka-fb-v1',FB_PROJ='jhumka-orders',FB={key:'',email:'',tok:'',refresh:'',exp:0,on:false,busy:false,err:'',last:0,auto:false,timer:0,pending:false};
-function fbLoad(){try{var o=JSON.parse(localStorage.getItem(FBK)||'{}');FB.key=o.key||'';FB.email=o.email||'';FB.auto=o.auto===true;}catch(e){}}
+var FBK='jhumka-fb-v1',FB_PROJ='jhumka-orders',FB={key:'',email:'',tok:'',refresh:'',exp:0,on:false,busy:false,err:'',last:0,auto:true,timer:0,pending:false};
+function fbLoad(){try{var o=JSON.parse(localStorage.getItem(FBK)||'{}');FB.key=o.key||'';FB.email=o.email||'';FB.auto=true;}catch(e){}}
 function fbSave(){try{localStorage.setItem(FBK,JSON.stringify({key:FB.key,email:FB.email,auto:FB.auto}));}catch(e){}}
 function fbTok(j){FB.tok=j.idToken||j.id_token;FB.refresh=j.refreshToken||j.refresh_token||FB.refresh;FB.exp=Date.now()+(parseInt(j.expiresIn||j.expires_in,10)||3600)*1000;}
 async function fbSign(email,pw){
@@ -2441,14 +2441,14 @@ function viewWeb(){
   var conn;
   if(FB.on)conn='<section class="card wide"><div class="card-h"><span class="lbl">Order form connection</span><span class="pill">Live</span></div>'+
     '<p class="hint">Connected as '+esc(FB.email)+'. Checks for new orders every 20 seconds while this page is open.'+(FB.last?' Last checked '+esc(new Date(FB.last).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}))+'.':'')+'</p>'+(FB.err?'<div class="note">'+esc(FB.err)+'</div>':'')+
-    '<div class="stk"><button type="button" class="btn sm primary" data-act="fbnow">'+(FB.busy?'Checking…':'Check now')+'</button><button type="button" class="btn sm'+(FB.auto?' primary':'')+'" data-act="fbauto" aria-pressed="'+FB.auto+'">Auto-add to Deliveries: '+(FB.auto?'On':'Off')+'</button><button type="button" class="btn sm" data-act="fbout">Disconnect</button></div></section>';
+    '<div class="stk"><button type="button" class="btn sm primary" data-act="fbnow">'+(FB.busy?'Checking…':'Check now')+'</button><button type="button" class="btn sm" data-act="fbout">Disconnect</button></div></section>';
   else conn='';
   var plink=location.origin+location.pathname+'?order';
   conn+='<section class="card wide"><div class="card-h"><span class="lbl">Customer order form</span></div>'+
-    '<p class="hint">Send this link to a customer. They fill in their details, and the order appears here with its label ready. Anyone with the link can send an order, nothing else.</p>'+
+    '<p class="hint">Send this link to a customer. When they send the form, the order appears here and goes straight into Deliveries with its label ready. Anyone with the link can send an order, nothing else.</p>'+
     '<div class="note" style="word-break:break-all;user-select:all">'+esc(plink)+'</div>'+
     '<div class="stk"><button type="button" class="btn sm primary" data-act="wlcopy">Copy link</button><button type="button" class="btn sm" data-act="wlshare">Share</button><button type="button" class="btn sm" data-act="wlopen">Preview</button>'+
-    (can?'<button type="button" class="btn sm'+(FB.auto?' primary':'')+'" data-act="fbauto" aria-pressed="'+FB.auto+'">Auto-add to Deliveries: '+(FB.auto?'On':'Off')+'</button>':'')+'</div></section>';
+    (can?'':'')+'</div></section>';
   var tdy=today(),yd=(function(){var d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());})(),sel=S.wd==='today'?tdy:S.wd;
   var all=S.weborders.map(function(w){return Object.assign({date:w.orderDate||'',createdAt:w.placedMs||0},w);});
   var shown=sel==='all'?all:all.filter(function(w){return w.date===sel;});
@@ -2494,7 +2494,7 @@ function webSheet(id){
     (w.awb?'<div class="fld" style="margin-top:14px"><span class="lab">Tracking ID</span><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><div class="r-t" style="word-break:break-all;user-select:all">'+esc(w.awb)+'</div><button class="btn sm primary" type="button" data-act="copycode" data-code="'+esc(w.awb)+'">Copy</button></div>'+
       previewBox(labelSvg({key:w.id,c:{name:w.name,phone:w.phone,pin:w.pincode,addr:w.address},name:w.name,date:w.orderDate,ref:w.id,collect:w.payment==='COD'?(+w.total||0):0,total:+w.total||0,lines:[{qty:+w.qty||1,name:w.product,total:(+w.qty||1)*(+w.price||0)}]},w.awb,lblCfg()))+'</div>':'')+
     (w.why&&isNew?'<div class="note">'+esc(w.why)+'</div>':'')+
-    (can?'<div class="actions" style="flex-direction:column">'+(isNew?'<button class="btn" type="button" data-act="wedit" data-id="'+esc(w.id)+'">Edit order details</button><button class="btn primary" type="button" data-act="wadd" data-id="'+esc(w.id)+'">Add to Deliveries</button>'+(!p?'<button class="btn" type="button" data-act="wadd" data-new="1" data-id="'+esc(w.id)+'">Add and create this as a new product</button>':''):'<p class="hint">Already added to Deliveries.</p>')+
+    (can?'<div class="actions" style="flex-direction:column">'+'<button class="btn" type="button" data-act="wedit" data-id="'+esc(w.id)+'">Edit order details</button>'+(isNew?'<button class="btn primary" type="button" data-act="wadd" data-id="'+esc(w.id)+'">Add to Deliveries</button>'+(!p?'<button class="btn" type="button" data-act="wadd" data-new="1" data-id="'+esc(w.id)+'">Add and create this as a new product</button>':''):'<p class="hint">Already added to Deliveries.</p>')+
       '<button class="btn danger" type="button" data-act="wdel" data-id="'+esc(w.id)+'">Remove from this list</button></div>':'');
 }
 function parseAddr(t){
@@ -3360,7 +3360,7 @@ var SAVE={
   webedit:function(){return guarded(async function(){
     var w=EDIT.rec,nm=$('#we-name').value.trim(),ph=$('#we-phone').value.replace(/\D/g,''),al=$('#we-alt').value.replace(/\D/g,''),pin=$('#we-pin').value.replace(/\D/g,''),
       ad=$('#we-addr').value.trim(),pr=$('#we-prod').value.trim(),pay=$('#we-pay').value,od=$('#we-date').value,q=Math.round(num($('#we-qty').value)),pc=num($('#we-price').value);
-    if(!w||w.status==='added')bad('This order was already added to Deliveries. Change it there.');
+    if(!w)bad('This order no longer exists.');
     if(nm.length<2)bad('Enter the customer name.');
     if(!/^\d{10}$/.test(ph))bad('Phone must be 10 digits.');
     if(al&&!/^\d{10}$/.test(al))bad('Alternate phone must be 10 digits, or leave it empty.');
@@ -3372,6 +3372,20 @@ var SAVE={
     if(!(pc>0))bad('Enter the price.');
     var ch=pay==='COD'?60:40;
     await patch('weborders',w.id,{name:nm,phone:ph,altPhone:al,pincode:pin,address:ad,product:pr,payment:pay,orderDate:od,qty:q,price:pc,charge:ch,total:r2(q*pc+ch),why:''});
+    var sl=S.sales.filter(function(x){return x.ref===w.id;});
+    if(sl.length){
+      var prod=byProduct(pr);
+      if(!prod){var no=pr.toUpperCase();prod={id:slug(no),itemNo:no,name:pr.slice(0,80),ourPrice:0,sellPrice:pc};await put('products',prod.id,{itemNo:no,name:prod.name,ourPrice:0,sellPrice:pc,createdAt:Date.now()});}
+      var old=sl[0],cust=S.customers.filter(function(c){return normPhone(c.phone)===ph;})[0],
+        oc=S.customers.filter(function(c){return c.id===old.customerId;})[0],others=S.sales.some(function(x){return x.customerId===old.customerId&&x.ref!==w.id;});
+      if(cust&&oc&&cust.id===oc.id&&!others){await patch('customers',cust.id,{name:nm.slice(0,60),phone:ph,pin:pin,addr:ad});cust={id:cust.id,name:nm.slice(0,60)};}
+      else if(cust){var up={};if(!cust.pin&&pin)up.pin=pin;if(!cust.addr&&ad)up.addr=ad;if(Object.keys(up).length)await patch('customers',cust.id,up);}
+      else if(oc&&!others){await patch('customers',oc.id,{name:nm.slice(0,60),phone:ph,pin:pin,addr:ad});cust={id:oc.id,name:nm.slice(0,60)};}
+      else{var cid=newId('customers');cust={id:cid,name:nm.slice(0,60)};await put('customers',cid,{name:nm.slice(0,60),phone:ph,pin:pin,addr:ad,createdAt:Date.now()});}
+      for(var si=0;si<sl.length;si++){
+        await patch('sales',sl[si].id,{date:od,customerId:cust.id,customerName:cust.name||nm,itemNo:prod.itemNo,name:prod.name,qty:q,price:pc,total:r2(q*pc),cost:+prod.ourPrice||0,pay:parsePay(pay)});
+      }
+    }
     logAct('weborder','changed','order details of '+nm);
   });},
   cmp:function(){
@@ -4155,7 +4169,7 @@ var ACT={
   mdel:function(b){var el=document.querySelector('#mitems .pitem[data-s="'+b.dataset.s+'"]');if(el){el.remove();mRenumber();}},
   wday:function(b){S.wd=b.dataset.v;render();},
   wopen:function(b){openSheet(webSheet(b.dataset.id));},
-  wedit:function(b){var w=S.weborders.filter(function(x){return x.id===b.dataset.id;})[0];if(!w||w.status==='added')return;EDIT={kind:'webedit',rec:w};openSheet(webEditForm(w));},
+  wedit:function(b){var w=S.weborders.filter(function(x){return x.id===b.dataset.id;})[0];if(!w)return;EDIT={kind:'webedit',rec:w};openSheet(webEditForm(w));},
   wadd:function(b){
     var w=S.weborders.filter(function(x){return x.id===b.dataset.id;})[0];if(!w)return;
     b.disabled=true;

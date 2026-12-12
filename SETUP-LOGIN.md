@@ -78,3 +78,6 @@ Owners add other owners in **People with access**: type the email, choose **Owne
 
 ## Start fresh (remove test data, keep barcodes)
 Download a backup first (Profile > Backup). Then run `supabase/clear-business-data.sql` once in the SQL Editor. It deletes customers, sales, products, purchases, expenses, returns, collaborations, order-form orders, goals and the activity log, and keeps barcodes, people with access and settings. The app itself never adds demo data in the live version.
+
+## Orders go to Deliveries by themselves
+When a customer sends the form, the order shows in Orders and is added to Deliveries with its label right away, from whichever owner or manager device has the app open. Editing an order in Orders (tap the customer, Edit order details) also updates its Deliveries record and customer.
