@@ -550,9 +550,24 @@ $("form").addEventListener("submit",function(e){
   $("formView").style.display="none";$("doneView").style.display="block";window.scrollTo(0,0);
 });
 function text(){return "Jhumka order\n"+data.map(function(r){return r[0]+": "+r[1]}).join("\n")+"\n\nInvoice\n"+invRows.map(function(r){return r[0]+": "+r[1]}).join("\n")}
-function ting(){try{var C=window.AudioContext||window.webkitAudioContext,a=new C(),t=a.currentTime;[[880,0],[1318.5,.12]].forEach(function(n){var o=a.createOscillator(),g=a.createGain(),s=t+n[1];o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.35,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+1.1);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+1.2)})}catch(e){}}
+function ting(){}
 function showOk(){$("ok").classList.add("on")}
 
+var PFAC=null;
+function unlockSound(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;PFAC=PFAC||new A();if(PFAC.state==="suspended")PFAC.resume();}catch(e){}}
+function chime(){
+  try{
+    unlockSound();if(!PFAC)return;
+    var t=PFAC.currentTime+0.02,notes=[[784,0],[988,0.13],[1319,0.26]];
+    notes.forEach(function(n){
+      var o=PFAC.createOscillator(),g=PFAC.createGain();
+      o.type="sine";o.frequency.value=n[0];
+      g.gain.setValueAtTime(0.0001,t+n[1]);g.gain.exponentialRampToValueAtTime(0.28,t+n[1]+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+n[1]+0.55);
+      o.connect(g);g.connect(PFAC.destination);o.start(t+n[1]);o.stop(t+n[1]+0.6);
+    });
+    if(navigator.vibrate)navigator.vibrate([80,40,80]);
+  }catch(e){}
+}
 var PFSB=null;
 function pfClient(){
   var c=window.JHUMKA_CLOUD;
@@ -562,7 +577,7 @@ function pfClient(){
   return PFSB;
 }
 function sendOrder(){
-  var b=$("wa"),er=$("sendErr");b.disabled=true;b.textContent="Sending\u2026";er.style.display="none";
+  unlockSound();var b=$("wa"),er=$("sendErr");b.disabled=true;b.textContent="Sending\u2026";er.style.display="none";
   var o={name:$("name").value.trim(),phone:$("phone").value,altPhone:$("alt").value,pincode:$("pin").value,address:$("addr").value.trim(),product:$("prod").value.trim(),payment:$("pay").value,orderDate:$("date").value,qty:Number($("qty").value),price:Number($("price").value)};
   var c=pfClient();
   (c?c.rpc("submit_web_order",{p:o}):Promise.reject(new Error("no client"))).then(function(r){
@@ -581,7 +596,6 @@ $("copy").addEventListener("click",function(){
   try{navigator.clipboard.writeText(text()).then(done,function(){b.textContent="Copy not allowed here"})}catch(e){b.textContent="Copy not allowed here"}
 });
 $("edit").addEventListener("click",function(){$("doneView").style.display="none";$("formView").style.display="block"});
-function chime(){try{var C=window.AudioContext||window.webkitAudioContext,a=new C(),t=a.currentTime;[[659.25,0],[880,.14],[1318.5,.3]].forEach(function(n){var o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=n[0];g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.25,t+n[1]+.02);g.gain.exponentialRampToValueAtTime(.001,t+n[1]+.6);o.connect(g);g.connect(a.destination);o.start(t+n[1]);o.stop(t+n[1]+.65)})}catch(e){}}
 function showSuccess(){var v=$("okView");v.hidden=false;void v.offsetWidth;v.classList.add("go");chime()}
 $("newOrder").addEventListener("click",function(){location.reload()});
 
