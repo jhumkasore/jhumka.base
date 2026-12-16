@@ -1555,9 +1555,9 @@ var BOOTED=false;
 var ROLE_NAMES={owner:'Owner',manager:'Manager',staff:'Packing staff'};
 var ROLE_TXT={owner:'You see everything, set the monthly target and choose a role for each person.',manager:'You can see sales, stock, purchases and customers. Expenses and profit stay private to the owner.',staff:'You can see orders and stock, add orders and returns, and follow the monthly target.'};
 var PERM={
-  owner:{tabs:['summary','purchases','products','stock','expenses','weborders','orders','barcodes','collabs','returns'],money:1,cost:1,profit:1,editProducts:1,collect:1,activity:1,manage:1,exp:1,export:1},
-  manager:{tabs:['summary','purchases','products','stock','weborders','orders','barcodes','collabs','returns'],money:1,cost:1,editProducts:1,collect:1,activity:1},
-  staff:{tabs:['summary','products','stock','orders','barcodes']}
+  owner:{tabs:['summary','purchases','stock','expenses','weborders','orders','barcodes','collabs','returns'],money:1,cost:1,profit:1,editProducts:1,collect:1,activity:1,manage:1,exp:1,export:1},
+  manager:{tabs:['summary','purchases','stock','weborders','orders','barcodes','collabs','returns'],money:1,cost:1,editProducts:1,collect:1,activity:1},
+  staff:{tabs:['summary','stock','orders','barcodes']}
 };
 function myRole(){
   if(!BOOTED||S.offline||S.me.level==='Owner')return 'owner';
@@ -2815,11 +2815,11 @@ function render(){
   if(pn&&add){
     pn.style.setProperty('--n',navs.length+1);
     var k=Math.ceil(navs.length/2);pn.insertBefore(add,navs[k]||null);
-    add.setAttribute('aria-current',(S.tab==='products'||S.tab==='barcodes'||S.tab==='collabs'||S.tab==='returns'||S.tab==='purchases'||S.tab==='expenses'||(S.tab==='orders'&&S.cv!=='customers'))?'true':'false');
+    add.setAttribute('aria-current',(S.tab==='barcodes'||S.tab==='collabs'||S.tab==='returns'||S.tab==='purchases'||S.tab==='expenses'||(S.tab==='orders'&&S.cv!=='customers'))?'true':'false');
   }
   paintPlus(tl);
 }
-var PM_ITEMS=[['products','Products','Prices, photos and item numbers'],['purchases','Purchases','Add stock you bought, with bills'],['orders','Deliveries','Upload orders and make courier labels'],['barcodes','Barcodes','Upload courier barcodes and see how many are left'],['collabs','Collaborations','Products sent to creators, free or paid'],['returns','Returns and refund','A product came back: refund, stock and cost'],['expenses','Expenses','Packaging, courier, ads and other costs']];
+var PM_ITEMS=[['purchases','Purchases','Add stock you bought, with bills'],['orders','Deliveries','Upload orders and make courier labels'],['barcodes','Barcodes','Upload courier barcodes and see how many are left'],['collabs','Collaborations','Products sent to creators, free or paid'],['returns','Returns and refund','A product came back: refund, stock and cost'],['expenses','Expenses','Packaging, courier, ads and other costs']];
 function paintPlus(tl){
   var pm=$('#pmpanel');if(!pm)return;
   if(!pm.dataset.on){
