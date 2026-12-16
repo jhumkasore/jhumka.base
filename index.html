@@ -1503,7 +1503,7 @@ var IC_BAR=svg('<path d="M4 5v14M7.5 5v14M11 5v14M14 5v14M17.5 5v14M20 5v14"/>',
 var IC_SEARCH=svg('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',1.8);
 
 var S={tab:'summary',products:[],purchases:[],expenses:[],customers:[],sales:[],returns:[],barcodes:[],activity:[],goals:[],roles:[],collabs:[],weborders:[],wd:'today',kf:'all',lastBackup:0,cats:DEFAULT_CATS.slice(),
-  me:{id:'',name:'',pname:'',title:'',phone:'',photo:'',setup:false,level:'',logins:[]},team:[],teamReady:false,asked:false,q:'',cv:'orders',od:{from:'',to:''},cf:'all',cq:'',clim:50,cdates:false,retOpen:false,ov:'new',oq:'',olim:60,osel:{},lbl:null,chart:'sales',rng:{expenses:{from:'',to:''},customers:{from:'',to:''}},offline:false,canWrite:true,loaded:false,got:{}};
+  me:{id:'',name:'',pname:'',title:'',phone:'',photo:'',setup:false,level:'',logins:[]},team:[],teamReady:false,asked:false,q:'',cv:'orders',od:{from:today(),to:today()},cf:'all',cq:'',clim:50,cdates:false,retOpen:false,ov:'new',oq:'',olim:60,osel:{},lbl:null,chart:'sales',rng:{expenses:{from:'',to:''},customers:{from:'',to:''}},offline:false,canWrite:true,loaded:false,got:{}};
 var CL=window.JHCLOUD||null,CM=null,CMT=0;
 var DB=null,ASSETS=null,U=null,DL=null,PEND={},EDIT=null,toastT=null,armedT=null,IMP=null,SCAN_T=null,QRC=null;
 
@@ -2655,7 +2655,7 @@ function parcelRow(p,mny){
 }
 function odPresets(){
   var n=new Date(),y=n.getFullYear(),m=n.getMonth(),t=today();
-  return {today:{from:t,to:t},d3:{from:iso(new Date(y,m,n.getDate()-2)),to:t},month:{from:iso(new Date(y,m,1)),to:t},all:{from:'',to:''}};
+  var yd=iso(new Date(y,m,n.getDate()-1));return {today:{from:t,to:t},yd:{from:yd,to:yd},d3:{from:iso(new Date(y,m,n.getDate()-2)),to:t},month:{from:iso(new Date(y,m,1)),to:t},all:{from:'',to:''}};
 }
 function dayLabel(d){
   var n=new Date(),t=today(),y=iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()-1));
@@ -2665,7 +2665,7 @@ function dateStrip(){
   var P=odPresets(),r=S.od,base=parcels().filter(function(p){return S.ov==='printed'?p.isPrinted:S.ov==='all'?true:!p.isPrinted;});
   function cnt(x){return base.filter(function(p){return inRange(p.date,x);}).length;}
   function on(x){return (r.from||'')===x.from&&(r.to||'')===x.to;}
-  var names=[['today','Today'],['d3','Last 3 days'],['month','This month'],['all','All dates']],hit=false;
+  var names=[['today','Today'],['yd','Yesterday']],hit=false;
   var chips=names.map(function(n){var a=on(P[n[0]]);if(a)hit=true;return '<button type="button" class="fc" data-act="odate" data-p="'+n[0]+'" aria-pressed="'+a+'">'+n[1]+' <span>'+cnt(P[n[0]])+'</span></button>';}).join('');
   var day=!hit&&r.from&&r.from===r.to;
   return '<div class="chipbar dstrip" role="group" aria-label="Filter by date">'+chips+
@@ -2692,7 +2692,7 @@ function ordersSection(){
   var pk=pickList(),np=pk.all.filter(function(p){return !p.isPrinted;}).length,nd=pk.all.length-np,s=selKeys().length;
   return '<section class="card wide"><div class="card-h"><span class="lbl">Deliveries</span><span class="hrow"><span class="pill">'+pk.all.length+'</span>'+(P('manage')&&S.canWrite?'<button class="btn sm" type="button" data-act="odesign">Settings</button>':'')+(S.canWrite?'<button class="btn sm" type="button" data-act="new" data-kind="sale">'+IC_PLUS+'Add</button>':'')+'</span></div>'+
     '<p class="hint" style="margin-top:12px">Tick the orders you want labels for, or leave all unticked to make labels for every new order in the dates shown. You get one PDF for COD and one for Prepaid.</p>'+
-    '<div class="actions" style="margin-top:12px"><button class="btn" type="button" data-act="oall">'+(s?'Clear selection':'Select all')+'</button><button class="btn primary" type="button" data-act="oprint" id="obtn"'+(!s&&!newInRange().length?' disabled':'')+'>'+esc(printBtnText())+'</button></div>'+
+    '<div class="actions" style="margin-top:12px"><button class="btn" type="button" data-act="oall">Select all</button><button class="btn primary" type="button" data-act="oprint" id="obtn"'+(!s&&!newInRange().length?' disabled':'')+'>'+esc(printBtnText())+'</button></div>'+
     '<div class="search" style="margin-top:16px">'+IC_SEARCH+'<input id="oq" type="text" inputmode="search" placeholder="Search name, phone, PIN or order ID" value="'+esc(S.oq||'')+'" autocomplete="off" aria-label="Search orders"></div>'+
     dateStrip()+chipBar('ofilter',S.ov,[['new','To do',np],['printed','Done',nd],['all','All',pk.all.length]])+
     '<div id="olist">'+orderRows()+'</div></section>';
@@ -4331,7 +4331,7 @@ var ACT={
 Object.assign(ACT,{
   ofilter:function(b){S.ov=b.dataset.v;S.olim=60;render();},
   opick:function(b){var k=b.dataset.k;if(S.osel[k])delete S.osel[k];else S.osel[k]=1;render();},
-  oall:function(){if(selKeys().length){S.osel={};}else{pickList().cur.forEach(function(p){S.osel[p.key]=1;});}render();},
+  oall:function(){pickList().cur.forEach(function(p){S.osel[p.key]=1;});render();},
   omore:function(){S.olim+=60;render();},
   oprint:function(){
     if(!S.canWrite){toast('Only people with edit access can make labels.');return;}
