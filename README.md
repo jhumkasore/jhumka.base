@@ -75,3 +75,6 @@ Plus menu > **Returns and refund** > Record return or refund. Enter the product 
 
 ## Demo data
 The app no longer creates demo entries. Any leftover sample entries are removed automatically the first time an owner or manager opens the app. `supabase/remove-demo.sql` does the same from the Supabase SQL Editor.
+
+## Product numbers and purchases
+New products are numbered A1, A2, A3 and so on (you can type your own, for example A15). On **Purchases**, tap **Add new product**, enter the number and name, then add the purchase. A purchase can only be made for a product that was already added; the name fills in by itself.

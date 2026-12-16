@@ -1505,7 +1505,7 @@ var IC_SEARCH=svg('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'
 var S={tab:'summary',products:[],purchases:[],expenses:[],customers:[],sales:[],returns:[],barcodes:[],activity:[],goals:[],roles:[],collabs:[],weborders:[],wd:'today',kf:'all',lastBackup:0,cats:DEFAULT_CATS.slice(),
   me:{id:'',name:'',pname:'',title:'',phone:'',photo:'',setup:false,level:'',logins:[]},team:[],teamReady:false,asked:false,q:'',cv:'orders',od:{from:today(),to:today()},cf:'all',cq:'',clim:50,cdates:false,retOpen:false,ov:'new',oq:'',olim:60,osel:{},lbl:null,chart:'sales',rng:{expenses:{from:'',to:''},customers:{from:'',to:''}},offline:false,canWrite:true,loaded:false,got:{}};
 var CL=window.JHCLOUD||null,CM=null,CMT=0;
-var DB=null,ASSETS=null,U=null,DL=null,PEND={},EDIT=null,toastT=null,armedT=null,IMP=null,SCAN_T=null,QRC=null;
+var PUR_PRE='',DB=null,ASSETS=null,U=null,DL=null,PEND={},EDIT=null,toastT=null,armedT=null,IMP=null,SCAN_T=null,QRC=null;
 
 /* ---------- helpers ---------- */
 function $(s,r){return (r||document).querySelector(s);}
@@ -1547,8 +1547,8 @@ function stockOf(itemNo){
 function imgSrc(r,key){if(!r)return '';if(r[key+'Id'])return '/_blob/'+r[key+'Id'];if(r[key+'Data'])return r[key+'Data'];return '';}
 function nextItemNo(){
   var max=0;
-  S.products.concat(S.purchases).forEach(function(x){var m=/^jh-(\d+)$/i.exec(x.itemNo||'');if(m)max=Math.max(max,parseInt(m[1],10));});
-  return 'JH-'+String(max+1).padStart(3,'0');
+  S.products.concat(S.purchases).forEach(function(x){var m=/^a(\d+)$/i.exec(x.itemNo||'');if(m)max=Math.max(max,parseInt(m[1],10));});
+  return 'A'+(max+1);
 }
 /* ---------- roles, payments, returns, target, activity ---------- */
 var BOOTED=false;
@@ -1900,13 +1900,13 @@ function viewPurchases(){
   S.purchases.forEach(function(p){spentAll+=+p.total||0;if(mkey(p.date)===cur)spentM+=+p.total||0;});
   var list=sorted(S.purchases),body;
   if(!S.loaded)body='<div class="loading">Loading your books…</div>';
-  else if(!list.length)body=emptyBlock('No purchases yet.','Add your first bill to start tracking stock and cost.','purchase','Add purchase');
+  else if(!list.length)body=emptyBlock('No purchases yet.','First add your product (number and name). Then add the purchase to start tracking stock and cost.','newprod','Add new product');
   else body='<div class="rows">'+list.map(function(p){
     return '<button type="button" class="row" data-act="edit" data-kind="purchase" data-id="'+esc(p.id)+'">'+thumb(p,'img',p.name)+
       '<div><div class="r-t">'+esc(p.name)+'</div><div class="r-s">'+esc(p.itemNo)+' · '+(+p.qty||0)+' pcs · '+esc(fmtD(p.date))+((p.billId||p.billData)?' · Bill saved':'')+'</div></div>'+
       '<div class="r-a">'+money(p.total)+'<small>@ '+money(p.rate)+'</small></div></button>';
   }).join('')+'</div>';
-  return head()+cta([['purchase','Add purchase']])+banners()+
+  return head()+cta([['newprod','Add new product'],['purchase','Add purchase']])+banners()+
     statsCard('Spent on stock',esc(m.monthName),'This month',money(spentM),'All time',money(spentAll),'',true)+
     '<section class="card wide"><div class="card-h"><span class="lbl">All purchases</span><span class="pill">'+list.length+'</span></div>'+body+'</section>';
 }
@@ -2534,7 +2534,7 @@ function mBlock(sfx,first){
     fld('m-phone'+sfx,'Phone number','<input id="m-phone'+sfx+'" type="tel" inputmode="numeric" maxlength="10" autocomplete="off">','')+
     fld('m-pin'+sfx,'Pincode','<input id="m-pin'+sfx+'" type="text" inputmode="numeric" maxlength="6" autocomplete="off">','')+
     fld('m-addr'+sfx,'Address','<textarea id="m-addr'+sfx+'" rows="3"></textarea>','')+
-    fld('m-prod'+sfx,'Product code','<input id="m-prod'+sfx+'" type="text" list="mcodes" autocomplete="off" autocapitalize="characters" placeholder="e.g. JH-001">','')+'<div class="hint" id="m-ph'+sfx+'"></div>'+
+    fld('m-prod'+sfx,'Product code','<input id="m-prod'+sfx+'" type="text" list="mcodes" autocomplete="off" autocapitalize="characters" placeholder="e.g. A1">','')+'<div class="hint" id="m-ph'+sfx+'"></div>'+
     '<div class="two">'+fld('m-qty'+sfx,'Pieces','<input id="m-qty'+sfx+'" type="number" inputmode="numeric" min="1" step="1" value="1">','')+fld('m-price'+sfx,'Price each (₹)','<input id="m-price'+sfx+'" type="number" inputmode="decimal" min="0" step="any">','')+'</div>'+
     fld('m-pay'+sfx,'Payment','<select id="m-pay'+sfx+'"><option value="Prepaid">Prepaid</option><option value="COD">COD (cash on delivery)</option></select>')+'</div>';
 }
@@ -2562,7 +2562,7 @@ var KIN=1;
 function kItem(sfx,it,isNew){
   var sel=it.itemNo||'',prods=S.products.slice().sort(function(a,b){return (a.itemNo||'').localeCompare(b.itemNo||'',undefined,{numeric:true});});
   return '<div class="pitem" data-s="'+sfx+'"><div class="pit-h"><span class="lab pit-n">Product</span>'+(sfx?'<button class="lnk" type="button" data-act="kdel" data-s="'+sfx+'">Remove</button>':'')+'</div>'+
-    fld('k-p'+sfx,'Product code','<input id="k-p'+sfx+'" type="text" list="kcodes" value="'+esc(sel)+'" autocomplete="off" autocapitalize="characters" placeholder="e.g. JH-001">','')+'<div class="hint" id="k-i'+sfx+'"></div>'+
+    fld('k-p'+sfx,'Product code','<input id="k-p'+sfx+'" type="text" list="kcodes" value="'+esc(sel)+'" autocomplete="off" autocapitalize="characters" placeholder="e.g. A1">','')+'<div class="hint" id="k-i'+sfx+'"></div>'+
     fld('k-q'+sfx,'Pieces sent','<input id="k-q'+sfx+'" type="number" inputmode="numeric" min="1" step="1" value="'+esc(it.qty||1)+'">','')+'</div>';
 }
 function kRenumber(){
@@ -3118,8 +3118,8 @@ function purItem(sfx,r,isNew,idx){
   var k='img'+sfx.replace('-','');
   return '<div class="pitem" data-s="'+sfx+'">'+
     (isNew?'<div class="pit-h"><span class="lab pit-n">Item '+idx+'</span>'+(sfx?'<button class="lnk" type="button" data-act="pdel" data-s="'+sfx+'">Remove item</button>':'')+'</div>':'')+
-    fld('p-no'+sfx,'Unique item number','<input id="p-no'+sfx+'" type="text" value="'+esc(r.itemNo)+'" autocomplete="off" autocapitalize="characters"'+(isNew?'':' readonly')+'>'+(isNew?'<div class="qchips"><button class="qchip" type="button" data-act="scan" data-t="p-no'+sfx+'">Scan QR or barcode</button><button class="qchip" type="button" data-act="lastbuy" data-s="'+sfx+'" id="p-last'+sfx+'" hidden></button></div>':''),'')+
-    fld('p-name'+sfx,'Product name','<input id="p-name'+sfx+'" type="text" value="'+esc(r.name||'')+'" autocomplete="off">')+
+    fld('p-no'+sfx,'Product number','<input id="p-no'+sfx+'" type="text" list="pcodes" value="'+esc(r.itemNo||'')+'" autocomplete="off" autocapitalize="characters" placeholder="e.g. A15"'+(isNew?'':' readonly')+'>'+(isNew?'<datalist id="pcodes">'+S.products.slice().sort(function(a,b){return String(a.itemNo).localeCompare(String(b.itemNo),undefined,{numeric:true});}).map(function(p){return '<option value="'+esc(p.itemNo)+'">'+esc(p.name)+'</option>';}).join('')+'</datalist>':'')+(isNew?'<div class="qchips"><button class="qchip" type="button" data-act="scan" data-t="p-no'+sfx+'">Scan QR or barcode</button><button class="qchip" type="button" data-act="lastbuy" data-s="'+sfx+'" id="p-last'+sfx+'" hidden></button></div>':''),'')+
+    fld('p-name'+sfx,'Product name','<input id="p-name'+sfx+'" type="text" value="'+esc(r.name||'')+'" autocomplete="off" readonly placeholder="Fills in from the product number">')+
     '<div class="two">'+fld('p-rate'+sfx,'Wholesale rate (₹ each)','<input id="p-rate'+sfx+'" type="number" inputmode="decimal" min="0" step="any" value="'+(r.rate==null?'':esc(r.rate))+'">')+
     fld('p-qty'+sfx,'Quantity','<input id="p-qty'+sfx+'" type="number" inputmode="numeric" min="1" step="1" value="'+esc(r.qty)+'">')+'</div>'+
     (P('editProducts')?'<div class="two">'+fld('p-sell'+sfx,'Selling price (₹)','<input id="p-sell'+sfx+'" type="number" inputmode="decimal" min="0" step="any" value="'+(sellOf(r)?esc(sellOf(r)):'')+'">')+
@@ -3128,7 +3128,7 @@ function purItem(sfx,r,isNew,idx){
     imgField(k,'Product image',r)+'</div>';
 }
 function formPurchase(r){
-  var isNew=!r;r=r||{date:today(),itemNo:nextItemNo(),qty:1};PEND={};PIN=1;
+  var isNew=!r;r=r||{date:today(),itemNo:PUR_PRE||'',qty:1};PUR_PRE='';PEND={};PIN=1;
   return sheetHead(isNew?'New purchase':'Edit purchase')+'<form data-form="purchase" novalidate>'+
     fld('p-date','Date','<input id="p-date" type="date" value="'+esc(r.date)+'">')+
     '<div id="pitems">'+purItem('',r,isNew,1)+'</div>'+
@@ -3138,9 +3138,8 @@ function formPurchase(r){
 }
 function nextFormNo(){
   var max=0;
-  S.products.concat(S.purchases).forEach(function(x){var m=/^jh-(\d+)$/i.exec(x.itemNo||'');if(m)max=Math.max(max,parseInt(m[1],10));});
-  [].forEach.call(document.querySelectorAll('#pitems input[id^="p-no"]'),function(e){var m=/^jh-(\d+)$/i.exec(e.value.trim());if(m)max=Math.max(max,parseInt(m[1],10));});
-  return 'JH-'+String(max+1).padStart(3,'0');
+  S.products.concat(S.purchases).forEach(function(x){var m=/^a(\d+)$/i.exec(x.itemNo||'');if(m)max=Math.max(max,parseInt(m[1],10));});
+  return 'A'+(max+1);
 }
 function purRenumber(){
   var its=document.querySelectorAll('#pitems .pitem');
@@ -3152,6 +3151,13 @@ function billTotal(){
   [].forEach.call(its,function(el){var s=el.dataset.s||'';t+=num($('#p-rate'+s).value)*num($('#p-qty'+s).value);});
   var row=$('#p-billrow'),b=$('#p-bill');if(!row||!b)return;
   row.hidden=its.length<2;b.textContent=money(t);
+}
+function formNewProd(){
+  return sheetHead('Add new product')+'<form data-form="newprod" novalidate>'+
+    '<p class="hint" style="margin:0 0 4px">Add the product once here. After that you can choose it whenever you add a purchase.</p>'+
+    fld('np-no','Product number','<input id="np-no" type="text" value="'+esc(nextItemNo())+'" autocomplete="off" autocapitalize="characters" placeholder="e.g. A15">')+
+    fld('np-name','Product name','<input id="np-name" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Temple gold jhumka">')+
+    '<div class="err" id="err" role="alert"></div><div class="actions"><button class="btn primary" type="submit" id="savebtn">Save and add purchase</button></div></form>';
 }
 function formProduct(r){
   var isNew=!r;r=r||{itemNo:nextItemNo()};PEND={};
@@ -3251,7 +3257,7 @@ function formReturn(r){
   return sheetHead(isNew?'Return or damage':'Edit return or damage')+'<form data-form="return" novalidate>'+
     fld('r-date','Date','<input id="r-date" type="date" value="'+esc(r.date)+'">')+
     fld('r-kind','What happened','<select id="r-kind"><option value="return"'+(k==='return'?' selected':'')+'>An order came back</option><option value="damage"'+(k==='damage'?' selected':'')+'>Stock was damaged or lost</option></select>')+
-    '<div id="r-g-code">'+fld('r-code','Product code','<input id="r-code" list="r-codes" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. JH-001" value="'+esc(k==='return'?(r.itemNo||''):'')+'"><datalist id="r-codes">'+prods.map(function(p){return '<option value="'+esc(p.itemNo)+'">'+esc(p.name)+'</option>';}).join('')+'</datalist>')+
+    '<div id="r-g-code">'+fld('r-code','Product code','<input id="r-code" list="r-codes" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. A1" value="'+esc(k==='return'?(r.itemNo||''):'')+'"><datalist id="r-codes">'+prods.map(function(p){return '<option value="'+esc(p.itemNo)+'">'+esc(p.name)+'</option>';}).join('')+'</datalist>')+
     fld('r-cname','Customer name (optional)','<input id="r-cname" type="text" maxlength="60" autocomplete="off" value="'+esc(r.customerName||'')+'">')+'</div>'+
     '<div id="r-g-sale">'+fld('r-sale','Order it came from (optional)','<select id="r-sale"><option value="">No order, I typed the product code</option>'+sales.map(function(s){
       return '<option value="'+esc(s.id)+'" data-item="'+esc(s.itemNo||'')+'" data-price="'+esc(s.price||0)+'"'+(s.id===r.saleId?' selected':'')+'>'+esc(s.customerName||'Customer')+' · '+esc(s.name)+' × '+(+s.qty||0)+' · '+esc(fmtD(s.date))+'</option>';
@@ -3280,7 +3286,7 @@ function addMenu(){
 }
 function openForm(kind,rec,extra,pre){
   EDIT={kind:kind,rec:rec||null};
-  var h={purchase:formPurchase,product:formProduct,expense:formExpense,customer:formCustomer,'return':formReturn,collab:formCollab,manual:formManual}[kind];
+  var h={purchase:formPurchase,newprod:formNewProd,product:formProduct,expense:formExpense,customer:formCustomer,'return':formReturn,collab:formCollab,manual:formManual}[kind];
   openSheet(kind==='sale'?formSale(rec,extra,pre):h(rec));
   if(kind==='purchase'&&!rec)hintItem();
   if(kind==='sale'){salePreview();custLast();}
@@ -3421,9 +3427,11 @@ var SAVE={
     blocks.forEach(function(el,i){
       var sx=el.dataset.s||'',lab=blocks.length>1?'Item '+(i+1)+': ':'';
       var no=$('#p-no'+sx).value.trim(),name=$('#p-name'+sx).value.trim(),rate=num($('#p-rate'+sx).value),qty=Math.round(num($('#p-qty'+sx).value));
-      if(!no||!slug(no))bad(lab+'Enter a unique item number, for example JH-007.');
+      if(!no||!slug(no))bad(lab+'Enter a unique item number, for example A7.');
       if(seen[slug(no)])bad(lab+no+' is already on this bill. Raise its quantity instead.');
       seen[slug(no)]=1;
+      if(!rec&&!byProduct(no))bad(lab+no+' is not in your products. Add it first with Add new product, then add the purchase.');
+      if(!rec)name=byProduct(no).name;
       if(!name)bad(lab+'Enter the product name.');
       if(!(rate>0))bad(lab+'Enter the wholesale rate.');
       if(!(qty>=1))bad(lab+'Quantity must be at least 1.');
@@ -3455,9 +3463,18 @@ var SAVE={
     }
     if(list.length>1)logAct('purchase','added','a bill of '+list.length+' items: '+names.slice(0,4).join(', ')+(names.length>4?' +'+(names.length-4)+' more':''));
   });},
+  newprod:function(){return guarded(async function(){
+    var no=$('#np-no').value.trim().toUpperCase(),name=$('#np-name').value.trim();
+    if(!no||!slug(no))bad('Enter the product number, for example A15.');
+    if(!name)bad('Enter the product name.');
+    if(byProduct(no))bad(no+' is already added. Choose a different number.');
+    await put('products',slug(no),{itemNo:no,name:name,ourPrice:0,sellPrice:0,createdAt:Date.now()});
+    logAct('product','added','a product: '+name+' ('+no+')');
+    PUR_PRE=no;setTimeout(function(){openForm('purchase');toast(no+' added. Now enter the purchase.');},120);
+  });},
   product:function(){return guarded(async function(){
     var rec=EDIT.rec,no=$('#d-no').value.trim(),name=$('#d-name').value.trim(),our=num($('#d-our').value),sell=num($('#d-sell').value);
-    if(!no||!slug(no))bad('Enter a unique item number, for example JH-007.');
+    if(!no||!slug(no))bad('Enter a unique item number, for example A7.');
     if(!name)bad('Enter the item name.');
     if(!rec&&byProduct(no))bad('That item number already exists. Pick a new one.');
     var img=await resolveImg('img',rec);
@@ -3625,12 +3642,12 @@ function hintItem(sx){
   var h=$('#p-no'+sx+'-h'),p=byProduct(no.value),lb=$('#p-last'+sx);
   var lp=p?sorted(S.purchases.filter(function(x){return slug(x.itemNo)===p.id;}))[0]:null;
   if(p){
-    h.textContent='Restock of '+p.name+'. '+stockOf(p.itemNo)+' in stock now.';
-    if(!$('#p-name'+sx).value)$('#p-name'+sx).value=p.name;
+    h.textContent=p.name+' · '+stockOf(p.itemNo)+' in stock now.';
+    $('#p-name'+sx).value=p.name;
     if(!$('#p-rate'+sx).value&&p.ourPrice)$('#p-rate'+sx).value=p.ourPrice;
     var se=$('#p-sell'+sx);if(se&&!se.value&&+p.sellPrice)se.value=p.sellPrice;
     recalc('p-rate'+sx);
-  }else h.textContent='New item. It will also appear under Products.';
+  }else{$('#p-name'+sx).value='';h.textContent=no.value.trim()?'This number is not in your products. Tap Add new product on the Purchases page first.':'Type or choose a product number you have already added.';}
   if(lb){if(lp){lb.hidden=false;lb.textContent='Same as last time ('+(+lp.qty||0)+' @ '+money(lp.rate)+')';}else lb.hidden=true;}
 }
 function recalc(id){
@@ -3881,7 +3898,7 @@ function importBuild(forRun){
   function g(row,k){return impGet(row,k);}
   function findProd(no){var id=slug(no);return prods.filter(function(p){return p.id===id;})[0];}
   function findProdAny(tx){var p=findProd(tx);if(p)return p;var k=normH(tx);return k?prods.filter(function(x){return normH(x.name)===k;})[0]:null;}
-  function genNo(){var max=0;prods.concat(S.purchases).forEach(function(x){var m=/^jh-(\d+)$/i.exec(x.itemNo||'');if(m)max=Math.max(max,parseInt(m[1],10));});return 'JH-'+String(max+1).padStart(3,'0');}
+  function genNo(){var max=0;prods.concat(S.purchases).forEach(function(x){var m=/^a(\d+)$/i.exec(x.itemNo||'');if(m)max=Math.max(max,parseInt(m[1],10));});return 'A'+(max+1);}
   t.rows.forEach(function(row,ri){
     var n=ri+2,ca=now+ri,why='',date,no,nm;
     if(IMP.type==='purchases'){
@@ -4248,7 +4265,7 @@ var ACT={
   padd:function(){
     var box=$('#pitems');if(!box)return;
     PIN++;var sfx='-'+PIN,d=document.createElement('div');
-    d.innerHTML=purItem(sfx,{itemNo:nextFormNo(),qty:1},true,0);
+    d.innerHTML=purItem(sfx,{itemNo:'',qty:1},true,0);
     box.appendChild(d.firstChild);purRenumber();hintItem(sfx);
     var el=$('#p-no'+sfx);if(el){try{el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});}catch(e){}}
   },
@@ -4301,7 +4318,7 @@ var ACT={
   imprun:function(){impRun();},
   chart:function(b){S.chart=b.dataset.mode;render();},
   clearsamples:function(b){if(b.dataset.armed){clearSamples();}else{b.dataset.armed='1';b.textContent='Tap again to remove';clearTimeout(armedT);armedT=setTimeout(function(){b.dataset.armed='';b.textContent='Remove all samples';},3500);}},
-  new:function(b){if(!S.canWrite)return;var k=b.dataset.kind;if(k==='product'&&!P('editProducts'))return;openForm(k,null);},
+  new:function(b){if(!S.canWrite)return;var k=b.dataset.kind;if((k==='product'||k==='newprod')&&!P('editProducts'))return;openForm(k,null);},
   copycode:function(b){
     var c=b.dataset.code||'',done=function(){toast('Copied '+c);};
     var fb=function(){var t=document.createElement('textarea');t.value=c;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){toast('Press and hold the code to copy');}t.remove();};
