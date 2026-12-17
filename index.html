@@ -3152,10 +3152,12 @@ function billTotal(){
   var row=$('#p-billrow'),b=$('#p-bill');if(!row||!b)return;
   row.hidden=its.length<2;b.textContent=money(t);
 }
+function npTaken(no){var k=slug(String(no||'').replace(/\s+/g,''));return !!k&&(S.products.some(function(p){return slug(String(p.itemNo||'').replace(/\s+/g,''))===k;})||S.purchases.some(function(p){return slug(String(p.itemNo||'').replace(/\s+/g,''))===k;}));}
+function npHint(){var e=$('#np-no'),h=$('#np-no-h');if(!e||!h)return;var v=e.value.replace(/\s+/g,'').toUpperCase();h.style.color=v&&npTaken(v)?'var(--bad)':'';h.textContent=v&&npTaken(v)?v+' is already added. Pick a different number (next free: '+nextItemNo()+').':'';}
 function formNewProd(){
   return sheetHead('Add new product')+'<form data-form="newprod" novalidate>'+
     '<p class="hint" style="margin:0 0 4px">Add the product once here. After that you can choose it whenever you add a purchase.</p>'+
-    fld('np-no','Product number','<input id="np-no" type="text" value="'+esc(nextItemNo())+'" autocomplete="off" autocapitalize="characters" placeholder="e.g. A15">')+
+    fld('np-no','Product number','<input id="np-no" type="text" value="'+esc(nextItemNo())+'" autocomplete="off" autocapitalize="characters" placeholder="e.g. A15">','')+
     fld('np-name','Product name','<input id="np-name" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Temple gold jhumka">')+
     '<div class="err" id="err" role="alert"></div><div class="actions"><button class="btn primary" type="submit" id="savebtn">Save and add purchase</button></div></form>';
 }
@@ -3464,10 +3466,10 @@ var SAVE={
     if(list.length>1)logAct('purchase','added','a bill of '+list.length+' items: '+names.slice(0,4).join(', ')+(names.length>4?' +'+(names.length-4)+' more':''));
   });},
   newprod:function(){return guarded(async function(){
-    var no=$('#np-no').value.trim().toUpperCase(),name=$('#np-name').value.trim();
+    var no=$('#np-no').value.replace(/\s+/g,'').toUpperCase(),name=$('#np-name').value.trim();
     if(!no||!slug(no))bad('Enter the product number, for example A15.');
     if(!name)bad('Enter the product name.');
-    if(byProduct(no))bad(no+' is already added. Choose a different number.');
+    if(npTaken(no))bad(no+' is already added. You cannot add the same number again. Use the next free number.');
     await put('products',slug(no),{itemNo:no,name:name,ourPrice:0,sellPrice:0,createdAt:Date.now()});
     logAct('product','added','a product: '+name+' ('+no+')');
     PUR_PRE=no;setTimeout(function(){openForm('purchase');toast(no+' added. Now enter the purchase.');},120);
@@ -4393,6 +4395,7 @@ document.addEventListener('input',function(e){
   if(t.id==='oq'){S.oq=t.value;S.olim=60;var ol=$('#olist');if(ol)ol.innerHTML=orderRows();return;}
   if(t.id&&t.id.indexOf('lb-')===0&&t.id!=='lb-logo'){paintLabelPrev();return;}
   var pn=/^p-no(-\d+)?$/.exec(t.id||'');if(pn)hintItem(pn[1]||'');
+  if(t.id==='np-no')npHint();
   if(t.id==='r-refund')t.dataset.t='1';
   if(IMP&&t.id==='imp-text')IMP.text=t.value;
   if(t.id)recalc(t.id);
