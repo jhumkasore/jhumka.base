@@ -67,7 +67,7 @@ Also check that `config.js` has the right Project URL and the publishable (anon)
 The database still has an older version of the setup. Open Supabase > **SQL Editor** > **New query**, paste the whole of `supabase/setup.sql`, press **Run**, and wait for "Success". Then refresh the app and add the email again. Running it twice is safe.
 
 ## Customer order form (built into Jhumka Base)
-Open **Orders**: the "Customer order form" card shows the link (`https://jhumkasore.github.io/jhumka.base/?order`). Copy it or press Share and send it to any customer. They need no account. When they press Confirm, the order appears in Orders with its label already made. Review it, then add it to Deliveries (or turn on Auto-add).
+Open **Orders**: the "Customer order form" card shows the link (`https://jhumkasore.github.io/jhumka.base/?order#order`). Copy it or press Share and send it to any customer. They need no account. When they press Confirm, the order appears in Orders with its label already made. Review it, then add it to Deliveries (or turn on Auto-add).
 This needs the latest `supabase/setup.sql` run once in the Supabase SQL Editor (it adds the `submit_web_order` function). The separate Firebase form repository is no longer needed.
 
 ## Order form says "not switched on yet" / 404 in the Supabase logs
@@ -81,3 +81,13 @@ Download a backup first (Profile > Backup). Then run `supabase/clear-business-da
 
 ## Orders go to Deliveries by themselves
 When a customer sends the form, the order shows in Orders and is added to Deliveries with its label right away, from whichever owner or manager device has the app open. Editing an order in Orders (tap the customer, Edit order details) also updates its Deliveries record and customer.
+
+### Customers can order several products (important: run once)
+
+The order form now has an **Add another product** button. To switch it on in your database, open Supabase, go to SQL Editor, paste everything from `supabase/order-form.sql`, and press Run. It is safe to run again and deletes nothing. Until you run it, an order with more than one product would save only the first product.
+
+Each product becomes its own order line. Lines for the same customer and date go into one parcel with one label. The delivery charge (40 or 60) is added once.
+
+### The form link
+
+Always share the link from the Orders page. It ends in `?order#order`. The extra `#order` keeps the customer on the form even if an app (WhatsApp, Instagram) cuts off the first part of the link.

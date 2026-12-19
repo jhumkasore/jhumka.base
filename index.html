@@ -400,7 +400,8 @@ details.rets[open] summary{padding-bottom:12px;border-bottom:1px solid var(--lin
 }
 </style>
 
-<script>if(/[?&]order(=|&|$)/.test(location.search)||location.hash==="#order"){window.JH_PUBLIC=1;document.documentElement.className+=" pub";}</script>
+<script>(function(){var q=location.search,h=location.hash,hit=/[?&]order(=|&|$)/i.test(q)||/(^|[#&\/])order(=|&|$)/i.test(h)||/[?&]form(=|&|$)/i.test(q);
+if(hit){window.JH_PUBLIC=1;document.documentElement.className+=" pub";}})();</script>
 <style id="pubform-css">
 #pubform{--bg:#ececee;--card:#fff;--ink:#0d0d0f;--mute:#6c6c74;--field:#f2f2f4;--line:#e3e3e7;--accent:#7a37b0;--err:#b3261e;--btn:#0d0d0f;--btnink:#fff;color-scheme:light;position:relative;min-height:100vh;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){#pubform{--bg:#121214;--card:#1c1c20;--ink:#f4f4f6;--mute:#9a9aa4;--field:#26262b;--line:#34343b;--accent:#b583e6;--err:#ff8a80;--btn:#f4f4f6;--btnink:#0d0d0f;color-scheme:dark}}
@@ -429,6 +430,10 @@ html.pub body>*:not(#pubform):not(script){display:none!important}
 #pubform .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #pubform .rupee{position:relative}.rupee b{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:600}.rupee input{padding-left:30px}
 #pubform .btn{width:100%;border:0;border-radius:999px;background:var(--btn);color:var(--btnink);font:inherit;font-weight:800;font-size:17px;padding:16px;cursor:pointer;margin:6px 0 14px}
+#pubform .item{background:var(--field);border-radius:20px;padding:14px 14px 2px;margin-bottom:14px}
+#pubform .item .ih{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:800}
+#pubform .item .rm{border:0;background:transparent;color:var(--err);font:inherit;font-weight:700;cursor:pointer;padding:4px 2px}
+#pubform .item input,#pubform .item select{background:var(--card)}
 #pubform .btn.alt{background:var(--field);color:var(--ink)}
 #pubform .total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 4px 18px;border-top:1px solid var(--line);margin-top:-4px}
 #pubform .total span{color:var(--mute)}.total strong{font-size:22px;letter-spacing:-.02em}
@@ -476,11 +481,8 @@ html.pub body>*:not(#pubform):not(script){display:none!important}
 <div class="f"><label for="pf-alt">Alternate mobile number <span style="font-weight:400;color:var(--mute)">(optional)</span></label><input id="pf-alt" type="tel" inputmode="numeric" maxlength="10" placeholder="Another 10-digit number"><div class="msg">Alternate number must be exactly 10 digits, or leave it empty.</div></div>
 <div class="f"><label for="pf-pin">Pincode <span class="pfreq" aria-hidden="true">*</span></label><input aria-required="true" id="pf-pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="6 digits"><div class="msg">Pincode must be exactly 6 digits.</div></div>
 <div class="f"><label for="pf-addr">Address (for labels) <span class="pfreq" aria-hidden="true">*</span></label><textarea aria-required="true" id="pf-addr" autocomplete="street-address" placeholder="House no, street, area, city, state"></textarea><div class="msg">Enter your full address.</div></div>
-<div class="f"><label for="pf-prod">Product (item number or name) <span class="pfreq" aria-hidden="true">*</span></label><input aria-required="true" id="pf-prod" placeholder="e.g. J-102 or Peacock jhumka"><div class="msg">Enter the item number or name.</div></div>
-<div class="row">
-<div class="f"><label for="pf-qty">Quantity <span class="pfreq" aria-hidden="true">*</span></label><select aria-required="true" id="pf-qty"><option value="">Select</option></select><div class="msg">Select quantity.</div></div>
-<div class="f"><label for="pf-price">Price each <span class="pfreq" aria-hidden="true">*</span></label><div class="rupee"><b>₹</b><input aria-required="true" id="pf-price" type="number" inputmode="decimal" min="1" step="any" placeholder="0"></div><div class="msg">Enter the price.</div></div>
-</div>
+<div id="pf-items"></div>
+<button class="btn alt" type="button" id="pf-add" style="margin-top:-4px">+ Add another product</button>
 <div class="f"><label for="pf-pay">Payment method <span class="pfreq" aria-hidden="true">*</span></label><select aria-required="true" id="pf-pay"><option value="">Select</option><option value="Prepaid">Prepaid (+₹40)</option><option value="COD">COD (+₹60)</option></select><div class="msg">Select a payment method.</div></div>
 
 <div class="f"><label for="pf-date">Order date <span class="pfreq" aria-hidden="true">*</span></label><input aria-required="true" id="pf-date" type="date"><div class="msg">Select the order date.</div></div>
@@ -514,21 +516,46 @@ var go=function(){document.getElementById("pubform").hidden=false;
 
 
 var $ = function(id){return document.getElementById("pf-"+id)};
-var ids = ["name","phone","alt","pin","addr","prod","qty","price","pay","date"];
+var ids = ["name","phone","alt","pin","addr","pay","date"];
 var rules = {
   name:function(v){return v.trim().length>1},
   phone:function(v){return /^\d{10}$/.test(v)},
   pin:function(v){return /^\d{6}$/.test(v)},
   addr:function(v){return v.trim().length>9},
-  prod:function(v){return v.trim().length>0},
-  qty:function(v){return v!==""},
-  price:function(v){return Number(v)>0},
   pay:function(v){return v!==""},
   alt:function(v){return v===""||/^\d{10}$/.test(v)},
   date:function(v){return v!==""}
 };
-var q = $("qty");
-for (var i=1;i<=20;i++){var o=document.createElement("option");o.value=o.textContent=i;q.appendChild(o)}
+var itemsBox=$("items"),REQ=' <span class="pfreq" aria-hidden="true">*</span>';
+function addItem(){
+  var n=itemsBox.children.length;
+  if(n>=10){return}
+  var d=document.createElement("div");d.className="item";
+  var qo="<option value=\"\">Select</option>";for(var k=1;k<=20;k++)qo+="<option value=\""+k+"\">"+k+"</option>";
+  d.innerHTML='<div class="ih"><span class="it"></span><button type="button" class="rm">Remove</button></div>'+
+  '<div class="f"><label>Product (item number or name)'+REQ+'</label><input class="ip-prod" aria-required="true" placeholder="e.g. A1 or Peacock jhumka"><div class="msg">Enter the item number or name.</div></div>'+
+  '<div class="row"><div class="f"><label>Quantity'+REQ+'</label><select class="ip-qty" aria-required="true">'+qo+'</select><div class="msg">Select quantity.</div></div>'+
+  '<div class="f"><label>Price each'+REQ+'</label><div class="rupee"><b>\u20b9</b><input class="ip-price" aria-required="true" type="number" inputmode="decimal" min="1" step="any" placeholder="0"></div><div class="msg">Enter the price.</div></div></div>';
+  itemsBox.appendChild(d);
+  d.querySelector(".rm").addEventListener("click",function(){d.remove();numberItems()});
+  ["ip-prod","ip-qty","ip-price"].forEach(function(c){var el=d.querySelector("."+c);var f=function(){if(el.classList.contains("bad"))itemOk(el,c)};el.addEventListener("input",f);el.addEventListener("change",function(){itemOk(el,c)})});
+  numberItems();
+  if(n>0)d.querySelector(".ip-prod").focus();
+}
+function numberItems(){
+  var list=itemsBox.children,many=list.length>1;
+  for(var k=0;k<list.length;k++){list[k].querySelector(".it").textContent=many?"Product "+(k+1):"Product";list[k].querySelector(".rm").style.display=many?"":"none"}
+  $("add").style.display=list.length>=10?"none":"";
+}
+function itemOk(el,c){
+  var v=el.value,r=c==="ip-prod"?v.trim().length>0:c==="ip-qty"?v!=="":Number(v)>0;
+  el.classList.toggle("bad",!r);return r;
+}
+function readItems(){
+  return Array.prototype.map.call(itemsBox.children,function(d){return {product:d.querySelector(".ip-prod").value.trim(),qty:Number(d.querySelector(".ip-qty").value),price:Number(d.querySelector(".ip-price").value)}});
+}
+$("add").addEventListener("click",addItem);
+addItem();
 $("date").value = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 function ok(id){var v=$(id).value,r=rules[id](v);$(id).classList.toggle("bad",!r);return r}
@@ -548,13 +575,17 @@ $("form").addEventListener("submit",function(e){
   e.preventDefault();
   var good=true,first=null;
   ids.forEach(function(id){if(!ok(id)){good=false;if(!first)first=$(id)}});
+  Array.prototype.forEach.call(itemsBox.children,function(d){["ip-prod","ip-qty","ip-price"].forEach(function(c){var el=d.querySelector("."+c);if(!itemOk(el,c)){good=false;if(!first)first=el}})});
   if(!good){first.focus();return}
-  var qty=Number($("qty").value),price=Number($("price").value);
-  data=[["Customer name",$("name").value.trim()],["Phone number",$("phone").value],["Alternate number",$("alt").value||"Not added"],["Pincode",$("pin").value],["Address",$("addr").value.trim()],["Product",$("prod").value.trim()],["Payment method",$("pay").value],["Order date",fmtDate($("date").value)]];
+  var items=readItems();
+  data=[["Customer name",$("name").value.trim()],["Phone number",$("phone").value],["Alternate number",$("alt").value||"Not added"],["Pincode",$("pin").value],["Address",$("addr").value.trim()],["Payment method",$("pay").value],["Order date",fmtDate($("date").value)]];
   var dl=$("summary");dl.textContent="";$("addrText").textContent=[$("name").value.trim(),"Phone: "+$("phone").value+($("alt").value?", "+$("alt").value:""),$("addr").value.trim(),"Pincode: "+$("pin").value].join("\n");
+  items.forEach(function(it,k){data.splice(5+k,0,[items.length>1?"Product "+(k+1):"Product",it.product+" \u00d7 "+it.qty])});
   data.forEach(function(r){var d=document.createElement("div"),a=document.createElement("dt"),b=document.createElement("dd");a.textContent=r[0];b.textContent=r[1];d.appendChild(a);d.appendChild(b);dl.appendChild(d)});
-  var inr=function(n){return "₹"+n.toLocaleString("en-IN")},fee=$("pay").value==="COD"?60:40,sub=qty*price;
-  window.invRows=[["Price each",inr(price)],["Quantity","× "+qty],["Items total",inr(sub)],[$("pay").value+" charge","+ "+inr(fee)],["Total to pay",inr(sub+fee)]];
+  var inr=function(n){return "₹"+n.toLocaleString("en-IN")},fee=$("pay").value==="COD"?60:40,sub=items.reduce(function(a,it){return a+it.qty*it.price},0);
+  window.invRows=[];
+  items.forEach(function(it){invRows.push([it.product+" ("+inr(it.price)+" \u00d7 "+it.qty+")",inr(it.qty*it.price)])});
+  invRows.push(["Items total",inr(sub)],[$("pay").value+" charge","+ "+inr(fee)],["Total to pay",inr(sub+fee)]);
   var iv=$("invoice");iv.textContent="";var h=document.createElement("h2");h.textContent="Invoice";iv.appendChild(h);
   invRows.forEach(function(r,i){var d=document.createElement("div"),a=document.createElement("span"),b=document.createElement("span");if(i===invRows.length-1)d.className="t";a.textContent=r[0];b.textContent=r[1];d.appendChild(a);d.appendChild(b);iv.appendChild(d)});
   $("formView").style.display="none";$("doneView").style.display="block";window.scrollTo(0,0);
@@ -588,7 +619,8 @@ function pfClient(){
 }
 function sendOrder(){
   unlockSound();var b=$("wa"),er=$("sendErr");b.disabled=true;b.textContent="Sending\u2026";er.style.display="none";
-  var o={name:$("name").value.trim(),phone:$("phone").value,altPhone:$("alt").value,pincode:$("pin").value,address:$("addr").value.trim(),product:$("prod").value.trim(),payment:$("pay").value,orderDate:$("date").value,qty:Number($("qty").value),price:Number($("price").value)};
+  var o={name:$("name").value.trim(),phone:$("phone").value,altPhone:$("alt").value,pincode:$("pin").value,address:$("addr").value.trim(),payment:$("pay").value,orderDate:$("date").value};
+  var its=readItems();o.items=its;o.product=its[0].product;o.qty=its[0].qty;o.price=its[0].price;
   var c=pfClient();
   (c?c.rpc("submit_web_order",{p:o}):Promise.reject(new Error("no client"))).then(function(r){
     if(r.error)throw r.error;
@@ -618,7 +650,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /* Jhumka Base cloud sign-in (Supabase). Active only when config.js sets window.JHUMKA_CLOUD and the page is not inside Claude. */
 (function(){
 var CFG=window.JHUMKA_CLOUD;
-if(!CFG||!CFG.url||!CFG.anonKey||window.claude)return;
+if(!CFG||!CFG.url||!CFG.anonKey||window.claude||window.JH_PUBLIC)return;
 var SB=null,session=null,me={email:'',id:'',role:'',name:''},gated=null,cache={},subs={},dsubs={},loaded={},chan=null,watch=null;
 function $(s,r){return (r||document).querySelector(s);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -2453,7 +2485,7 @@ function viewWeb(){
     '<p class="hint">Connected as '+esc(FB.email)+'. Checks for new orders every 20 seconds while this page is open.'+(FB.last?' Last checked '+esc(new Date(FB.last).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}))+'.':'')+'</p>'+(FB.err?'<div class="note">'+esc(FB.err)+'</div>':'')+
     '<div class="stk"><button type="button" class="btn sm primary" data-act="fbnow">'+(FB.busy?'Checking…':'Check now')+'</button><button type="button" class="btn sm" data-act="fbout">Disconnect</button></div></section>';
   else conn='';
-  var plink=location.origin+location.pathname+'?order';
+  var plink=location.origin+location.pathname+'?order#order';
   conn+='<section class="card wide"><div class="card-h"><span class="lbl">Customer order form</span></div>'+
     '<p class="hint">Send this link to a customer. When they send the form, the order appears here and goes straight into Deliveries with its label ready. Anyone with the link can send an order, nothing else.</p>'+
     '<div class="note" style="word-break:break-all;user-select:all">'+esc(plink)+'</div>'+
@@ -3388,7 +3420,7 @@ var SAVE={
     if(!od)bad('Choose the order date.');
     if(!(q>=1&&q<=50))bad('Pieces must be between 1 and 50.');
     if(!(pc>0))bad('Enter the price.');
-    var ch=pay==='COD'?60:40;
+    var ch=w.extra?0:(pay==='COD'?60:40);
     await patch('weborders',w.id,{name:nm,phone:ph,altPhone:al,pincode:pin,address:ad,product:pr,payment:pay,orderDate:od,qty:q,price:pc,charge:ch,total:r2(q*pc+ch),why:''});
     var sl=S.sales.filter(function(x){return x.ref===w.id;});
     if(sl.length){
@@ -4219,11 +4251,11 @@ var ACT={
     catch(e){er.textContent=(e&&e.msg)?e.msg:'Could not reach Firebase. Check your internet. This page must be hosted on your own website, not inside Claude.';b.disabled=false;b.textContent='Connect';}
   },
   fbnow:function(){fbSync();},
-  wlcopy:function(){var l=location.origin+location.pathname+'?order',ok=function(){toast('Link copied');},no=function(){toast('Press and hold the link to copy it');};
+  wlcopy:function(){var l=location.origin+location.pathname+'?order#order',ok=function(){toast('Link copied');},no=function(){toast('Press and hold the link to copy it');};
     try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(ok,no);else no();}catch(e){no();}},
-  wlshare:function(){var l=location.origin+location.pathname+'?order';
+  wlshare:function(){var l=location.origin+location.pathname+'?order#order';
     if(navigator.share)navigator.share({title:'Jhumka order form',text:'Fill in your order details:',url:l}).catch(function(){});else ACT.wlcopy();},
-  wlopen:function(){window.open(location.origin+location.pathname+'?order','_blank','noopener');},
+  wlopen:function(){window.open(location.origin+location.pathname+'?order#order','_blank','noopener');},
   fbauto:function(){FB.auto=!FB.auto;fbSave();render();},
   fbout:function(){FB.on=false;FB.tok='';FB.refresh='';FB.err='';render();},
   kadd:function(){
