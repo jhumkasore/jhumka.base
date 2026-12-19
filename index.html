@@ -11,6 +11,16 @@
 :root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 [hidden]{display:none!important}
 img{max-width:100%}
+
+#zoomview{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:zvin .16s ease-out}
+#zoomview .zv-box{position:relative;max-width:min(92vw,520px);width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+#zoomview img{width:100%;max-height:72vh;object-fit:contain;border-radius:22px;background:#111;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#zoomview .zv-cap{display:flex;flex-direction:column;align-items:center;color:#fff;text-align:center;gap:2px}
+#zoomview .zv-cap span{opacity:.7;font-size:14px}
+#zoomview .zv-x{position:absolute;top:-8px;right:-4px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;font-size:26px;line-height:1;cursor:pointer}
+.row img.thumb[data-act="zoom"]{cursor:zoom-in}
+@keyframes zvin{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#zoomview{animation:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <style>
@@ -2843,7 +2853,7 @@ function stockList(){
   if(!list.length)return '<div class="empty"><b>Nothing here.</b><p>'+(f==='out'?'Nothing is out of stock.':f==='low'?'Nothing is running low.':'Nothing matches your search.')+'</p></div>';
   return '<div class="rows">'+list.map(function(x){
     var p=x.p,n=x.n,cls=n<=0?' class="warn"':(n<=LOW_STOCK?' class="low"':'');
-    return '<div class="row">'+thumb(p,'img',p.name)+'<div><div class="r-t">'+esc(p.name)+'</div><div class="r-s">'+esc(p.itemNo)+(n<=0?' · Out of stock':n<=LOW_STOCK?' · Running low':'')+'</div></div>'+
+    return '<div class="row">'+thumb(p,'img',p.name).replace('<img class="thumb','<img data-act="zoom" data-name="'+esc(p.name)+'" data-code="'+esc(p.itemNo)+'" tabindex="0" role="button" aria-label="View '+esc(p.name)+' bigger" class="thumb')+'<div><div class="r-t">'+esc(p.name)+'</div><div class="r-s">'+esc(p.itemNo)+(n<=0?' · Out of stock':n<=LOW_STOCK?' · Running low':'')+'</div></div>'+
       '<div class="r-a"><span'+cls+' style="font-size:22px;font-weight:800">'+n+'</span><small>left</small></div></div>';
   }).join('')+'</div>';
 }
@@ -4321,6 +4331,16 @@ var ACT={
   chart:function(b){S.chart=b.dataset.mode;render();},
   clearsamples:function(b){if(b.dataset.armed){clearSamples();}else{b.dataset.armed='1';b.textContent='Tap again to remove';clearTimeout(armedT);armedT=setTimeout(function(){b.dataset.armed='';b.textContent='Remove all samples';},3500);}},
   new:function(b){if(!S.canWrite)return;var k=b.dataset.kind;if((k==='product'||k==='newprod')&&!P('editProducts'))return;openForm(k,null);},
+  zoom:function(b){
+    var src=b.getAttribute('src');if(!src)return;
+    var old=document.getElementById('zoomview');if(old)old.remove();
+    var v=document.createElement('div');v.id='zoomview';v.setAttribute('role','dialog');v.setAttribute('aria-label','Product picture');
+    v.innerHTML='<div class="zv-box"><img alt="" src="'+esc(src)+'"><div class="zv-cap"><b>'+esc(b.dataset.name||'')+'</b><span>'+esc(b.dataset.code||'')+'</span></div><button type="button" class="zv-x" aria-label="Close">×</button></div>';
+    function shut(){v.remove();document.removeEventListener('keydown',key);}
+    function key(e){if(e.key==='Escape')shut();}
+    v.addEventListener('click',shut);document.addEventListener('keydown',key);
+    document.body.appendChild(v);
+  },
   copycode:function(b){
     var c=b.dataset.code||'',done=function(){toast('Copied '+c);};
     var fb=function(){var t=document.createElement('textarea');t.value=c;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){toast('Press and hold the code to copy');}t.remove();};
