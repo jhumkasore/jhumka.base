@@ -2226,10 +2226,13 @@ function labelPdf(items,cfg){
 
 /* parcels: one label per customer and day */
 function parcels(){
-  var map={},list=[];
+  var map={},list=[],wchg={};
+  S.weborders.forEach(function(w){wchg[w.id]=+w.charge||0;});
   S.sales.forEach(function(s){
     var k=(s.customerId||'x')+'|'+s.date,p=map[k];
-    if(!p){p=map[k]={key:k,cid:s.customerId||'',c:S.customers.filter(function(c){return c.id===s.customerId;})[0]||null,name:s.customerName||'Customer',date:s.date,lines:[],qty:0,total:0,collect:0,awb:'',ref:'',isPrinted:true,when:0,created:0};list.push(p);}
+    if(!p){p=map[k]={key:k,cid:s.customerId||'',c:S.customers.filter(function(c){return c.id===s.customerId;})[0]||null,name:s.customerName||'Customer',date:s.date,lines:[],qty:0,total:0,collect:0,ship:0,grand:0,awb:'',ref:'',isPrinted:true,when:0,created:0};list.push(p);}
+    /* delivery charge: one per parcel, taken from the customer's order (the highest one, never added up) */
+    var sc=s.ref&&wchg[s.ref]>0?wchg[s.ref]:0;if(sc>p.ship)p.ship=sc;
     p.lines.push(s);p.qty+=+s.qty||0;p.total+=+s.total||0;
     if(payOf(s)!=='paid')p.collect+=+s.total||0;
     if(s.awb&&!p.awb)p.awb=s.awb;
@@ -2237,7 +2240,7 @@ function parcels(){
     if(!s.printedAt)p.isPrinted=false;else if(s.printedAt>p.when)p.when=s.printedAt;
     if((s.createdAt||0)>p.created)p.created=s.createdAt||0;
   });
-  list.forEach(function(p){p.total=r2(p.total);p.collect=r2(p.collect);});
+  list.forEach(function(p){p.total=r2(p.total);p.ship=r2(p.ship);if(p.collect>0)p.collect+=p.ship;p.collect=r2(p.collect);p.grand=r2(p.total+p.ship);});
   return list.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0)||(a.name||'').localeCompare(b.name||'');});
 }
 /* barcodes: uploaded pool first, automatic JH numbers only when no pool was ever uploaded */
@@ -2526,15 +2529,20 @@ function webEditForm(w){
     fld('we-date','Order date','<input id="we-date" type="date" value="'+esc(w.orderDate||today())+'">')+'</div>'+
     '<div class="err" id="err" role="alert"></div><div class="actions"><button class="btn primary" type="submit" id="savebtn">Save changes</button></div></form>';
 }
+function webGroup(w){
+  var g=S.weborders.filter(function(x){return x.phone===w.phone&&x.orderDate===w.orderDate;}),items=0,ship=0,lines=[];
+  g.forEach(function(x){var t=r2((+x.qty||1)*(+x.price||0));items+=t;if((+x.charge||0)>ship)ship=+x.charge||0;lines.push({qty:+x.qty||1,name:x.product,total:t});});
+  items=r2(items);return {n:g.length,items:items,ship:ship,grand:r2(items+ship),lines:lines,cod:w.payment==='COD'};
+}
 function webSheet(id){
   var w=S.weborders.filter(function(x){return x.id===id;})[0];if(!w)return '';
   var can=S.canWrite&&P('editProducts'),isNew=w.status!=='added',p=byProduct(w.product);
   return sheetHead(w.name)+'<div class="kv"><span>Phone</span><b>'+esc(w.phone)+'</b></div>'+(w.altPhone?'<div class="kv"><span>Alternate phone</span><b>'+esc(w.altPhone)+'</b></div>':'')+
     '<div class="kv"><span>Product</span><b>'+esc(w.product)+'</b></div><div class="kv"><span>Pieces × price</span><b>'+(+w.qty||1)+' × '+money(w.price)+'</b></div>'+
-    '<div class="kv"><span>Payment</span><b>'+esc(w.payment)+(w.charge?' (+'+money(w.charge)+')':'')+'</b></div><div class="kv total"><span>Customer pays</span><b>'+money(w.total)+'</b></div>'+
+    '<div class="kv"><span>Payment</span><b>'+esc(w.payment)+'</b></div>'+(function(){var g=webGroup(w);return (g.n>1?'<div class="kv"><span>Items in this order ('+g.n+')</span><b>'+money(g.items)+'</b></div>':'')+(g.ship>0?'<div class="kv"><span>Delivery charge (once)</span><b>+ '+money(g.ship)+'</b></div>':'')+'<div class="kv total"><span>Customer pays'+(g.n>1?' (all products)':'')+'</span><b>'+money(g.grand)+'</b></div>';})()+
     '<div class="fld" style="margin-top:14px"><span class="lab">Delivery address</span><p class="hint">'+esc(w.address).replace(/\n/g,'<br>')+'<br>PIN '+esc(w.pincode)+'</p></div>'+
     (w.awb?'<div class="fld" style="margin-top:14px"><span class="lab">Tracking ID</span><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><div class="r-t" style="word-break:break-all;user-select:all">'+esc(w.awb)+'</div><button class="btn sm primary" type="button" data-act="copycode" data-code="'+esc(w.awb)+'">Copy</button></div>'+
-      previewBox(labelSvg({key:w.id,c:{name:w.name,phone:w.phone,pin:w.pincode,addr:w.address},name:w.name,date:w.orderDate,ref:w.id,collect:w.payment==='COD'?(+w.total||0):0,total:+w.total||0,lines:[{qty:+w.qty||1,name:w.product,total:(+w.qty||1)*(+w.price||0)}]},w.awb,lblCfg()))+'</div>':'')+
+      previewBox(labelSvg({key:w.id,c:{name:w.name,phone:w.phone,pin:w.pincode,addr:w.address},name:w.name,date:w.orderDate,ref:w.id,collect:w.payment==='COD'?webGroup(w).grand:0,total:webGroup(w).grand,lines:webGroup(w).lines},w.awb,lblCfg()))+'</div>':'')+
     (w.why&&isNew?'<div class="note">'+esc(w.why)+'</div>':'')+
     (can?'<div class="actions" style="flex-direction:column">'+'<button class="btn" type="button" data-act="wedit" data-id="'+esc(w.id)+'">Edit order details</button>'+(isNew?'<button class="btn primary" type="button" data-act="wadd" data-id="'+esc(w.id)+'">Add to Deliveries</button>'+(!p?'<button class="btn" type="button" data-act="wadd" data-new="1" data-id="'+esc(w.id)+'">Add and create this as a new product</button>':''):'<p class="hint">Already added to Deliveries.</p>')+
       '<button class="btn danger" type="button" data-act="wdel" data-id="'+esc(w.id)+'">Remove from this list</button></div>':'');
@@ -2750,6 +2758,7 @@ function parcelSheet(key){
   var c=p.c||{},mny=P('money');
   return sheetHead(p.name)+'<p class="hint">'+esc(fmtD(p.date))+(c.phone?' · '+esc(c.phone):'')+(c.pin?' · PIN '+esc(c.pin):'')+(p.awb?' · Barcode '+esc(p.awb):'')+'</p>'+
     '<div class="rows">'+p.lines.map(function(s){return saleRow(s,mny);}).join('')+'</div>'+
+    (mny?'<div style="margin-top:12px"><div class="kv"><span>Items total</span><b>'+money(p.total)+'</b></div>'+(p.ship>0?'<div class="kv"><span>Delivery charge</span><b>+ '+money(p.ship)+'</b></div>':'')+'<div class="kv total"><span>Customer pays</span><b>'+money(p.grand)+'</b></div>'+(p.collect>0?'<div class="kv"><span>Courier collects (COD)</span><b>'+money(p.collect)+'</b></div>':'<div class="kv"><span>Courier collects</span><b>Nothing (prepaid)</b></div>')+'</div>':'')+
     '<div class="fld" style="margin-top:16px"><span class="lab">Delivery address</span><p class="hint">'+(c.addr?esc(c.addr).replace(/\n/g,'<br>'):'No address yet.')+'</p></div>'+
     (S.canWrite&&p.cid?'<div class="actions"><button class="btn primary" type="button" data-act="edit" data-kind="customer" data-id="'+esc(p.cid)+'">'+(c.addr?'Edit address':'Add address')+'</button></div>':'');
 }
